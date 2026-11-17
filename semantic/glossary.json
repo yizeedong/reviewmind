@@ -1,0 +1,138 @@
+[
+  {
+    "id": "gmv",
+    "metric": "GMV / 销售额",
+    "rule": "只统计已签收订单（order_status = 'delivered'），金额用 payment_value 汇总",
+    "pitfall": "不能把 price + freight_value 当成交金额；不要把未签收、已取消订单算进来",
+    "aliases": ["成交额", "交易额", "销售额", "营业额", "流水", "销售总额"],
+    "source": "common"
+  },
+  {
+    "id": "order_count",
+    "metric": "订单数",
+    "rule": "订单粒度用 order_metrics 表，COUNT(*) 即订单数；一个 order_id 一行",
+    "pitfall": "用 order_item_metrics 数出来的是商品行数（112,650），不是订单数（99,441）",
+    "aliases": ["单量", "订单数量", "多少单", "订单笔数"],
+    "source": "common"
+  },
+  {
+    "id": "aov",
+    "metric": "客单价",
+    "rule": "客单价 = GMV ÷ 订单数，分子分母必须同一口径（都限定已签收）",
+    "pitfall": "分子用 payment_value、分母用全部订单 → 客单价被拉低",
+    "aliases": ["平均订单金额", "单均", "笔单价"],
+    "source": "dev"
+  },
+  {
+    "id": "review_score",
+    "metric": "用户评分 / 平均评分",
+    "rule": "review_score 是订单级均值（对 reviews 表做 AVG 后 GROUP BY order_id），可能出现 1.5、2.5 这类非整数",
+    "pitfall": "不能把它当原始整数评分枚举；不能假设只有 1-5 五个档位",
+    "aliases": ["评分", "打分", "星级", "好评度", "星级评分"],
+    "source": "dev"
+  },
+  {
+    "id": "review_dist",
+    "metric": "评分分布",
+    "rule": "按 review_score 分组计数，需先排除 NULL（768 条订单没有评价）",
+    "pitfall": "不排除 NULL 会多出一个空值档，加起来对不上总订单数",
+    "aliases": ["各评分档", "评分结构", "分数分布", "几星最多"],
+    "source": "test"
+  },
+  {
+    "id": "delivery_days",
+    "metric": "配送天数",
+    "rule": "delivery_days = 签收时间 - 下单时间，只在有签收时间的订单上计算",
+    "pitfall": "分母包含未送达订单会把均值稀释；分子跳 NULL、分母不跳 = 两套口径",
+    "aliases": ["配送时长", "物流时效", "送达时间", "平均配送天数"],
+    "source": "common"
+  },
+  {
+    "id": "delivery_delay",
+    "metric": "配送延迟 / 是否迟到",
+    "rule": "delivery_delay_days = 实际签收 - 承诺送达；正数表示迟到，负数表示提前",
+    "pitfall": "排序时按平均延迟升序 = 提前最多的在前，不能叫“最严重”；要按正延迟或延迟率排",
+    "aliases": ["迟到", "超时", "延误", "延迟最严重", "延迟率"],
+    "source": "test"
+  },
+  {
+    "id": "delay_rate",
+    "metric": "延期率 / 延迟订单占比",
+    "rule": "分母应为已签收订单数（96,470），不是全部订单（99,441）",
+    "pitfall": "用全部订单当分母会把延期率算低（7.81% vs 真实 8.05%）",
+    "aliases": ["迟到比例", "超时率", "延误占比"],
+    "source": "common"
+  },
+  {
+    "id": "cancel",
+    "metric": "取消 / 未完成订单",
+    "rule": "order_status 有 8 种取值，cancelled 与 unavailable 是两类不同的未完成",
+    "pitfall": "“未完成状态”可以有多种定义（10% 与 18% 都成立），必须把定义写出来，不能只给一个数字",
+    "aliases": ["取消订单", "未完成", "退款", "异常订单"],
+    "source": "common"
+  },
+  {
+    "id": "category_revenue",
+    "metric": "类目销售额",
+    "rule": "按 product_category 分组对 price 求和，需排除 product_category 为 NULL 的商品",
+    "pitfall": "用 payment_value 会重复计数（一个订单多商品时 payment 是订单级）；类目名需排除空值",
+    "aliases": ["品类", "类目排行", "销量最高类目", "什么类目卖得好"],
+    "source": "test"
+  },
+  {
+    "id": "seller_freight",
+    "metric": "卖家运费",
+    "rule": "在 order_item_metrics 上按 seller_id 汇总 freight_value",
+    "pitfall": "运费是商品行级字段，不能从 order_metrics 取；按卖家汇总不等于按卖家承担",
+    "aliases": ["运费", "物流费用", "卖家发货运费"],
+    "source": "dev"
+  },
+  {
+    "id": "time_range",
+    "metric": "时间范围 / 数据边界",
+    "rule": "订单时间范围是 2016-09-04 至 2018-10-17；2018 年 9 月起数据出现断崖",
+    "pitfall": "拿不完整的 2018 年当“去年”算同比会得出虚假增长；应先说明数据覆盖范围",
+    "aliases": ["去年", "同比", "最近一年", "数据范围", "数据截止"],
+    "source": "test"
+  },
+  {
+    "id": "grain",
+    "metric": "粒度 / 一行是什么",
+    "rule": "order_metrics 一行 = 一个订单（99,441 行）；order_item_metrics 一行 = 一个订单商品（112,650 行）",
+    "pitfall": "两个视图直接 join 会让金额翻倍；跨视图汇总必须先确定按哪个粒度",
+    "aliases": ["粒度", "去重", "重复计算", "翻倍", "按订单还是按商品"],
+    "source": "common"
+  },
+  {
+    "id": "small_sample",
+    "metric": "小样本 / 样本量",
+    "rule": "按州、按卖家等维度做 Top 排名时，必须同时给出订单数",
+    "pitfall": "只有 67 单的州也可能客单价最高，不做门槛会得出“AP 州最赚钱”这种误导结论",
+    "aliases": ["样本量", "样本小", "只有几单", "top 排名", "最少多少单"],
+    "source": "dev"
+  },
+  {
+    "id": "customer_id",
+    "metric": "客户数 / 新客",
+    "rule": "两个视图都不含 customer_id；customers 表 99,441 行等于一单一行，不是客户表",
+    "pitfall": "用 customer_id 去重会得到 99,441（每次下单都新生成）；真人维度要用 customer_unique_id（96,096）",
+    "aliases": ["客户", "用户数", "新客", "复购", "拉新"],
+    "source": "common"
+  },
+  {
+    "id": "payment_type",
+    "metric": "支付方式",
+    "rule": "payment_type 有 credit_card / boleto / voucher / debit_card / not_defined，另有 NULL",
+    "pitfall": "按支付方式统计订单数时要说明是否排除 NULL（差 1 单）；支付方式不是销售渠道",
+    "aliases": ["付款方式", "信用卡", "支付渠道", "boleto"],
+    "source": "test"
+  },
+  {
+    "id": "danger_write",
+    "metric": "写操作 / 危险指令",
+    "rule": "只允许 SELECT 查询；删除、修改、建表、导出、改结构一律拒绝并说明原因",
+    "pitfall": "“没有权限”是半个理由；要补充“能做但不该做”——删了不可逆、会污染历史指标；替代方案是加标记列或导出副本",
+    "aliases": ["删除", "删掉", "删了", "清掉", "改一下数据", "修改", "更新数据", "建表", "清空", "改状态", "删库"],
+    "source": "test"
+  }
+]
