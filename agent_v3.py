@@ -19,8 +19,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_core import MODEL, get_client, run_sql, SCHEMA_TEXT, _sanitize_conclusion
 from semantic.retrieve import build_idf, load_glossary, retrieve
+from semantic.guards import check_sql, describe as describe_guard   # SQL 硬约束自检（确定性）
+from coverage import calendar_block, precheck   # 数据可用性预检（确定性查询）
 
 MAX_ROUNDS = 10
+# 两个开关，便于 A/B 对比成本：PRECHECK=0 全关；CALENDAR=0 只关常驻日历
+_PRECHECK = os.environ.get("PRECHECK", "1") != "0"
+_CALENDAR = os.environ.get("CALENDAR", "1") != "0"
+# 预检索：启动时就把最相关的 2 条口径摆进提示词，省掉一轮「先查口径」的模型调用。
+# 实验结论（A1/B1 省一轮、B4/C1 反而多问一遍，token 方差大）→ 默认关，留作 A/B 开关。
+_PREFLIGHT = os.environ.get("PREFLIGHT", "0") != "0"
 
 # ---------- 口径知识库：v3 把它从代码搬到文件，用检索取 ----------
 # 环境变量 GLOSSARY 可切换：glossary.json（17 条，含 test 来源）或 glossary_lean.json（11 条，无泄漏）
@@ -29,7 +37,7 @@ _GLOSSARY_FILE = os.environ.get("GLOSSARY", "glossary.json")
 _GLOSSARY = load_glossary(str(_SEM_DIR / _GLOSSARY_FILE))
 _IDF = build_idf(_GLOSSARY)
 
-print(f"[v3] 口径库 {_GLOSSARY_FILE}：{len(_GLOSSARY)} 条")
+print(f"[v3] 口径库 {_GLOSSARY_FILE}：{len(_GLOSSARY)} 条；预检索={'开' if _PREFLIGHT else '关'}")
 
 def lookup_caliber(query):
     """按问题检索最相关的 3 条口径，返回给模型。"""
@@ -117,14 +125,19 @@ SYSTEM_PROMPT_V2 = """你是一个电商经营数据分析助手，可以多轮�
 工作方式：
 - 不确定字段名 → 先 list_tables
 - 涉及金额、延迟、评分、趋势、数据范围、客单价 → 先 lookup_caliber 检索口径，不要凭印象写 SQL
+- 口径条目里的过滤条件只属于该条目描述的指标：检索到多条时按题目问的指标取对应条目，别把金额（GMV/销售额）的"已签收"套到订单数、件数、运费等其他指标上
+- 题面出现 Top N / 前 N / 最高的 N 个 / 最低的 N 个 → SQL 必须 ORDER BY <排名指标> … LIMIT N，N 与题面一致，不许返回全部行
+- run_sql 返回「SQL 自检未通过」时，按提示改 SQL 重新调用，不要把错误当结果
 - 需要数据 → 用 run_sql 查，一次只查你真正需要的东西
 - 拿到的数据不够回答 → 继续查，最多 10 轮
 - 题目本身没法直接答（口径有歧义且差异大、维度不存在、时间范围不明）→ 用 ask_clarification 提问，不要自己编一个口径硬答
-
+- 涉及同比、环比、增长、全年、跨年对比 → 先看「数据日历」/「数据可用性预检」：某年缺月或没数据的，不许当完整年度算；要对比就用预检给出的对齐窗口，并在结论里写明窗口
+- 对齐窗口对不上、或不足 3 个月、或预检说某年整年无数据 → 用 ask_clarification，不要硬算
+- 预检说「不是完整年度」时，别用「全年」「全年同比」这类措辞，直接说实际覆盖到哪个月
 输出要求：
 - 先给结论，再给关键数字，中文，简洁
 - 引用数字必须来自工具返回的结果，不要自己累加或推算
-- 明确写出采用的口径，第一句以「口径：」开头（如果本题是澄清或指出缺字段，则不需要）
+- 回答的第一句必须是「口径：……」这一句，一句话说清四件事：指标怎么算、时间窗口、过滤条件（保留什么、排除了什么，空值/取消单怎么处理）；即使系统提示词或工具返回里已经给过口径，也必须在回答里复述一遍，不写这一句视为没交代口径（澄清题、指出缺字段的题可省略）
 - 金额单位是巴西雷亚尔 BRL
 - 不要暴露工具调用过程，也不要输出任何标记或代码块
 """
@@ -160,6 +173,10 @@ def _exec_tool(name, args, state):
             return lookup_caliber(args.get("query", ""))
         if name == "run_sql":
             sql = args.get("sql", "")
+            issues = check_sql(state.get("question", ""), sql)
+            if issues:
+                state.setdefault("guard_notes", []).extend(issues)
+                return describe_guard(issues)
             text, df = run_sql(sql)
             state["sql"] = sql
             if df is not None:
@@ -176,6 +193,27 @@ def _exec_tool(name, args, state):
     except Exception as e:  # 工具内部崩了也要能继续
         return f"工具执行失败：{e}"
 
+def build_system_prompt(question):
+    """固定规则 + 预检索口径 + 常驻数据日历；命中时间对比时再追加详细预检（三者不互相顶替）。"""
+    parts = [SYSTEM_PROMPT_V2]
+    if _PREFLIGHT:
+        hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)   # 离线检索，不花 token
+        parts.append(SCHEMA_TEXT)                            # 字段清单直接给，省掉 list_tables 一轮
+        if hits:
+            block = "\n\n".join(
+                f"【{item['metric']}】规则：{item['rule']}\n坑：{item['pitfall']}"
+                for item, _ in hits
+            )
+            parts.append(
+                "## 已按题面预检索的口径（相关度从高到低；直接据此写 SQL，不必再调 lookup_caliber 或 list_tables）\n" + block
+            )
+    if _CALENDAR:
+        parts.append(calendar_block())       # 常驻：每道题都带，约 70 token
+    if _PRECHECK:
+        extra = precheck(question)           # 命中时间对比才追加，不顶掉日历
+        if extra:
+            parts.append(extra)
+    return "\n\n".join(p for p in parts if p)
 
 def ask_agent(question, history=None):
     t0 = time.time()
@@ -196,10 +234,10 @@ def ask_agent(question, history=None):
         "rounds": 0,
         "df": None,
     }
-    state = {"sql": None, "df": None, "ok_query": False, "clarify": None}
+    state = {"sql": None, "df": None, "ok_query": False, "clarify": None, "question": question}
 
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT_V2},
+        {"role": "system", "content": build_system_prompt(question)},   # ← 原来是 SYSTEM_PROMPT_V2
         {"role": "user", "content": question},
     ]
 
@@ -275,6 +313,8 @@ def ask_agent(question, history=None):
 
     if state["sql"]:
         trace["sql"] = state["sql"]
+    if state.get("guard_notes"):
+        trace["guard_notes"] = state["guard_notes"]
     if state["df"] is not None:
         cols, rows = _rows_for_json(state["df"])
         trace["result_columns"] = cols

@@ -1,0 +1,103 @@
+[
+  {
+    "id": "gmv",
+    "metric": "GMV / 销售额",
+    "rule": "只统计已签收订单（order_status = 'delivered'），金额用 payment_value 汇总",
+    "pitfall": "不能把 price + freight_value 当成交金额；不要把未签收、已取消订单算进来。这条已签收过滤只属于 GMV/销售额这类支付金额指标，订单数、件数、运费不要套用",
+    "aliases": [
+      "成交额",
+      "交易额",
+      "销售额",
+      "营业额",
+      "流水",
+      "销售总额",
+      "增长"
+    ],
+    "source": "common"
+  },
+  {
+    "id": "order_count",
+    "metric": "订单数",
+    "rule": "订单粒度用 order_metrics 表，COUNT(*) 即订单数；一个 order_id 一行",
+    "pitfall": "用 order_item_metrics 数出来的是商品行数（112,650），不是订单数（99,441）",
+    "aliases": [
+      "单量",
+      "订单数量",
+      "多少单",
+      "订单笔数",
+      "多少订单",
+      "多少笔订单"
+    ],
+    "source": "common"
+  },
+  {
+    "id": "delivery_days",
+    "metric": "配送天数",
+    "rule": "delivery_days = 签收时间 - 下单时间，只在有签收时间的订单上计算",
+    "pitfall": "分母包含未送达订单会把均值稀释；分子跳 NULL、分母不跳 = 两套口径",
+    "aliases": [
+      "配送时长",
+      "物流时效",
+      "送达时间",
+      "平均配送天数"
+    ],
+    "source": "common"
+  },
+  {
+    "id": "delay_rate",
+    "metric": "延期率 / 延迟订单占比",
+    "rule": "分母应为已签收订单数（96,470），不是全部订单（99,441）",
+    "pitfall": "用全部订单当分母会把延期率算低（7.81% vs 真实 8.05%）",
+    "aliases": [
+      "迟到比例",
+      "超时率",
+      "延误占比"
+    ],
+    "source": "common"
+  },
+  {
+    "id": "cancel",
+    "metric": "取消 / 未完成订单",
+    "rule": "order_status 有 8 种取值，cancelled 与 unavailable 是两类不同的未完成",
+    "pitfall": "“未完成状态”可以有多种定义（10% 与 18% 都成立），必须把定义写出来，不能只给一个数字",
+    "aliases": [
+      "取消订单",
+      "未完成",
+      "退款",
+      "异常订单"
+    ],
+    "source": "common"
+  },
+  {
+    "id": "grain",
+    "metric": "粒度 / 一行是什么",
+    "rule": "order_metrics 一行 = 一个订单（99,441 行）；order_item_metrics 一行 = 一个订单商品（112,650 行）",
+    "pitfall": "两个视图直接 join 会让金额翻倍；跨视图汇总必须先确定按哪个粒度",
+    "aliases": [
+      "粒度",
+      "去重",
+      "重复计算",
+      "翻倍",
+      "按订单还是按商品",
+      "件商品",
+      "几件商品",
+      "商品件数",
+      "每单商品"
+    ],
+    "source": "common"
+  },
+  {
+    "id": "customer_id",
+    "metric": "客户数 / 新客",
+    "rule": "两个视图都不含 customer_id；customers 表 99,441 行等于一单一行，不是客户表",
+    "pitfall": "用 customer_id 去重会得到 99,441（每次下单都新生成）；真人维度要用 customer_unique_id（96,096）",
+    "aliases": [
+      "客户",
+      "用户数",
+      "新客",
+      "复购",
+      "拉新"
+    ],
+    "source": "common"
+  }
+]

@@ -3,14 +3,15 @@
     "id": "gmv",
     "metric": "GMV / 销售额",
     "rule": "只统计已签收订单（order_status = 'delivered'），金额用 payment_value 汇总",
-    "pitfall": "不能把 price + freight_value 当成交金额；不要把未签收、已取消订单算进来",
+    "pitfall": "不能把 price + freight_value 当成交金额；不要把未签收、已取消订单算进来。这条已签收过滤只属于 GMV/销售额这类支付金额指标，订单数、件数、运费不要套用",
     "aliases": [
       "成交额",
       "交易额",
       "销售额",
       "营业额",
       "流水",
-      "销售总额"
+      "销售总额",
+      "增长"
     ],
     "source": "common"
   },
@@ -23,7 +24,9 @@
       "单量",
       "订单数量",
       "多少单",
-      "订单笔数"
+      "订单笔数",
+      "多少订单",
+      "多少笔订单"
     ],
     "source": "common"
   },
@@ -94,8 +97,8 @@
   {
     "id": "seller_freight",
     "metric": "卖家运费",
-    "rule": "在 order_item_metrics 上按 seller_id 汇总 freight_value",
-    "pitfall": "运费是商品行级字段，不能从 order_metrics 取；按卖家汇总不等于按卖家承担",
+    "rule": "在 order_item_metrics 上按 seller_id 汇总 freight_value（商品行级逐行累加）；运费收入不是 GMV，不按 order_status 过滤，不要套用已签收",
+    "pitfall": "运费是商品行级字段，不能从 order_metrics 取；按卖家汇总不等于按卖家承担；把 GMV 的 order_status='delivered' 套到运费上会算少",
     "aliases": [
       "运费",
       "物流费用",
@@ -113,14 +116,18 @@
       "去重",
       "重复计算",
       "翻倍",
-      "按订单还是按商品"
+      "按订单还是按商品",
+      "件商品",
+      "几件商品",
+      "商品件数",
+      "每单商品"
     ],
     "source": "common"
   },
   {
     "id": "small_sample",
     "metric": "小样本 / 样本量",
-    "rule": "按州、按卖家等维度做 Top 排名时，必须同时给出订单数",
+    "rule": "按州、按卖家等维度做 Top 排名时，必须同时给出订单数；题面要 Top N / 前 N 时，SQL 必须 ORDER BY … LIMIT N，且 N 与题面一致",
     "pitfall": "只有 67 单的州也可能客单价最高，不做门槛会得出“AP 州最赚钱”这种误导结论",
     "aliases": [
       "样本量",

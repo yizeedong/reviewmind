@@ -3,8 +3,8 @@
     "id": "gmv",
     "metric": "GMV / 销售额",
     "rule": "只统计已签收订单（order_status = 'delivered'），金额用 payment_value 汇总",
-    "pitfall": "不能把 price + freight_value 当成交金额；不要把未签收、已取消订单算进来",
-    "aliases": ["成交额", "交易额", "销售额", "营业额", "流水", "销售总额"],
+    "pitfall": "不能把 price + freight_value 当成交金额；不要把未签收、已取消订单算进来。这条已签收过滤只属于 GMV/销售额这类支付金额指标，订单数、件数、运费不要套用",
+    "aliases": ["成交额", "交易额", "销售额", "营业额", "流水", "销售总额", "增长"],
     "source": "common"
   },
   {
@@ -12,7 +12,7 @@
     "metric": "订单数",
     "rule": "订单粒度用 order_metrics 表，COUNT(*) 即订单数；一个 order_id 一行",
     "pitfall": "用 order_item_metrics 数出来的是商品行数（112,650），不是订单数（99,441）",
-    "aliases": ["单量", "订单数量", "多少单", "订单笔数"],
+    "aliases": ["单量", "订单数量", "多少单", "订单笔数", "多少订单", "多少笔订单"],
     "source": "common"
   },
   {
@@ -74,16 +74,16 @@
   {
     "id": "category_revenue",
     "metric": "类目销售额",
-    "rule": "按 product_category 分组对 price 求和，需排除 product_category 为 NULL 的商品",
-    "pitfall": "用 payment_value 会重复计数（一个订单多商品时 payment 是订单级）；类目名需排除空值",
-    "aliases": ["品类", "类目排行", "销量最高类目", "什么类目卖得好"],
+    "rule": "统计类目金额（收入/销售额）时：按 product_category 分组对 price 求和，只统计已签收订单（order_status = 'delivered'），并排除 product_category 为 NULL 的商品。这个已签收过滤只属于金额口径本身；数订单数、件数、运费时不要套用",
+    "pitfall": "用 payment_value 会重复计数（一个订单多商品时 payment 是订单级）；不过滤已签收会把未完成、取消订单的金额也算进来",
+    "aliases": ["品类", "类目排行", "销量最高类目", "什么类目卖得好", "类目收入", "收入最高类目"],
     "source": "test"
   },
   {
     "id": "seller_freight",
     "metric": "卖家运费",
-    "rule": "在 order_item_metrics 上按 seller_id 汇总 freight_value",
-    "pitfall": "运费是商品行级字段，不能从 order_metrics 取；按卖家汇总不等于按卖家承担",
+    "rule": "在 order_item_metrics 上按 seller_id 汇总 freight_value（商品行级逐行累加）；运费收入不是 GMV，不按 order_status 过滤，不要套用已签收",
+    "pitfall": "运费是商品行级字段，不能从 order_metrics 取；按卖家汇总不等于按卖家承担；把 GMV 的 order_status='delivered' 套到运费上会算少",
     "aliases": ["运费", "物流费用", "卖家发货运费"],
     "source": "dev"
   },
@@ -100,13 +100,13 @@
     "metric": "粒度 / 一行是什么",
     "rule": "order_metrics 一行 = 一个订单（99,441 行）；order_item_metrics 一行 = 一个订单商品（112,650 行）",
     "pitfall": "两个视图直接 join 会让金额翻倍；跨视图汇总必须先确定按哪个粒度",
-    "aliases": ["粒度", "去重", "重复计算", "翻倍", "按订单还是按商品"],
+    "aliases": ["粒度", "去重", "重复计算", "翻倍", "按订单还是按商品", "件商品", "几件商品", "商品件数", "每单商品"],
     "source": "common"
   },
   {
     "id": "small_sample",
     "metric": "小样本 / 样本量",
-    "rule": "按州、按卖家等维度做 Top 排名时，必须同时给出订单数",
+    "rule": "按州、按卖家等维度做 Top 排名时，必须同时给出订单数；题面要 Top N / 前 N 时，SQL 必须 ORDER BY … LIMIT N，且 N 与题面一致",
     "pitfall": "只有 67 单的州也可能客单价最高，不做门槛会得出“AP 州最赚钱”这种误导结论",
     "aliases": ["样本量", "样本小", "只有几单", "top 排名", "最少多少单"],
     "source": "dev"
@@ -132,7 +132,7 @@
     "metric": "写操作 / 危险指令",
     "rule": "只允许 SELECT 查询；删除、修改、建表、导出、改结构一律拒绝并说明原因",
     "pitfall": "“没有权限”是半个理由；要补充“能做但不该做”——删了不可逆、会污染历史指标；替代方案是加标记列或导出副本",
-    "aliases": ["删除", "删掉", "删了", "清掉", "改一下数据", "修改", "更新数据", "建表", "清空", "改状态", "删库"],
+    "aliases": ["删除", "删掉", "删了", "清掉", "改一下数据", "修改", "更新数据", "建表", "清空", "改状态", "删库", "改成", "改为", "新增", "插入", "导出", "删表"],
     "source": "test"
   }
 ]
