@@ -5,7 +5,7 @@
 _attic/
 
 # 数据集与数据库（体积大，按 README 说明自行下载并重建）
-data/
+data/raw/
 *.db
 *.zip
 
