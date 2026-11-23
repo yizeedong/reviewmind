@@ -8,6 +8,24 @@
 
 > **当前对外版本：v3.4**（`agent_v3.py`）。对外报的成绩是 33 题全量 **32/33（97.0%）**、验收集 13 题 **12/13（92.3%）**，对应 [SQLAudit](https://github.com/yizeedong/sqlaudit) 的 `results/report_v34-full.md`，判分器 v2.1.0（2026-11-22 重跑）。六项验收门槛过 5 项，卡在平均 token（5,103，门槛 3,500）。v1/v2 的数字保留在下面做对照，不删。
 
+## v4 进行中：通用接入层（L1）
+
+v3.4 只认 Olist 一个库。v4 第一步是把接入做成通用能力：给一个连接串，自动完成**只读探针 → 画像 → 语义冷启动**，只要求三项输入（连接串、业务域一句话、敏感列清单，后两项可空）。
+
+```bash
+python -m dbaccess.cli connect --url demo/jaffle_shop.db \
+  --domain "jaffle_shop 零售订单" \
+  --sensitive customers.email,customers.phone,customers.address \
+  --out out/jaffle
+```
+
+- 连接器：SQLAlchemy 统一 SQLite / PostgreSQL / MySQL；连接级只读 + 写探针（期望失败）+ AST 守卫 + 白名单 + RLS + 限行 + EXPLAIN 代价上限，全部 fail-closed。
+- 画像：表/列/类型/主外键/空值率/基数/枚举 top-20/样例 3 行/时间范围，每表压到 ≤40 行；敏感列整列隐藏。
+- 冷启动：启发式 + 历史 SQL（+ 可选 LLM）产出候选指标/维度/口径，人工确认后导出 v3.4 glossary 格式。
+- 实测：Olist（8 表 + 2 视图）11.8s；jaffle_shop 第二域（6 表）0.8s。单测 10 项全过。
+
+详见 [docs/L1_接入层.md](docs/L1_接入层.md)。接入进 Agent、第二域 15 题成绩单是下一步。
+
 ---
 
 ## 目录

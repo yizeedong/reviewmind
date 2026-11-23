@@ -20,3 +20,6 @@ env/
 # 其他
 *.pdf
 .DS_Store
+
+# v4 接入产物
+out/
