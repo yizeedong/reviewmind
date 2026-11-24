@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ReviewMind v4 架构图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1760px; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: #eef1f5; color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    position: relative; width: 1760px; height: 1240px;
+    padding: 24px 32px;
+    background:
+      radial-gradient(900px 400px at 8% 0%, #e8eefb 0%, rgba(232,238,251,0) 60%),
+      radial-gradient(900px 400px at 92% 0%, #eaf7f4 0%, rgba(234,247,244,0) 60%),
+      #f4f6f9;
+  }
+
+  /* ---------- header ---------- */
+  header { height: 92px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .title { font-size: 31px; font-weight: 800; letter-spacing: .5px; color: #0b1220; }
+  .title em { font-style: normal; color: #4338ca; }
+  .subtitle { margin-top: 9px; font-size: 13.5px; color: #51607a; letter-spacing: .2px; }
+  .subtitle b { color: #334155; font-weight: 700; }
+  .legend { display: flex; gap: 16px; padding-top: 10px; font-size: 12px; color: #475569; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.done { background: #10b981; }
+  .dot.part { background: #3b82f6; }
+  .dot.todo { background: #f59e0b; }
+  .dot.risk { background: #f43f5e; }
+
+  /* ---------- stage ---------- */
+  .stage { display: flex; gap: 22px; height: 894px; margin-top: 16px; }
+  .panel {
+    width: 650px; height: 100%; background: #ffffff;
+    border: 1px solid #dfe5ee; border-radius: 16px; padding: 18px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+  }
+  .panel-head { height: 56px; display: flex; justify-content: space-between; align-items: baseline; }
+  .panel-head h2 { font-size: 17px; font-weight: 800; letter-spacing: .3px; }
+  .panel-head h2 .tag-a { color: #0f766e; }
+  .panel-head h2 .tag-b { color: #4338ca; }
+  .panel-head .meta { font-size: 11.5px; color: #7b879b; }
+
+  .flow { display: flex; flex-direction: column; }
+  .node {
+    position: relative; background: #fff; border: 1px solid #e2e8f0;
+    border-left: 4px solid #cbd5e1; border-radius: 10px;
+    padding: 9px 12px 9px 13px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  }
+  .node.done { border-left-color: #10b981; }
+  .node.part { border-left-color: #3b82f6; }
+  .node.todo { border-left-color: #f59e0b; }
+  .node .h { display: flex; align-items: center; gap: 8px; }
+  .no {
+    flex: none; width: 20px; height: 20px; border-radius: 6px; background: #f1f5f9;
+    color: #64748b; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .node .t { font-size: 14px; font-weight: 700; color: #0f172a; letter-spacing: .2px; }
+  .node .b { margin-top: 3px; font-size: 12px; line-height: 1.5; color: #5a6a80; }
+  .pill {
+    position: absolute; right: 9px; top: 9px;
+    font-size: 10px; line-height: 1; padding: 4px 6px; border-radius: 999px;
+    font-weight: 700; letter-spacing: .3px;
+  }
+  .pill.done { color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; }
+  .pill.part { color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; }
+  .pill.todo { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; }
+
+  .arrow { position: relative; flex: none; }
+  .arrow::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+    background: #cbd5e1; transform: translateX(-1px);
+  }
+  .arrow::after {
+    content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    border-left: 6px solid transparent; border-right: 6px solid transparent;
+    border-top: 9px solid #94a3b8;
+  }
+  .left-flow .node { height: 78px; }
+  .left-flow .arrow { height: 40px; }
+  .right-flow .node { height: 72px; }
+  .right-flow .arrow { height: 30px; }
+
+  /* ---------- pack ---------- */
+  .pack {
+    position: relative; width: 352px; height: 660px; align-self: center;
+    background: linear-gradient(180deg, #fbfcff 0%, #eef2ff 100%);
+    border: 1.5px solid #c7d2fe; border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 30px rgba(67, 56, 202, .10);
+  }
+  .pack .cap { font-size: 10.5px; letter-spacing: 2px; color: #818cf8; font-weight: 700; }
+  .pack h3 { margin-top: 3px; font-size: 20px; font-weight: 800; color: #312e81; }
+  .pack .sub { margin-top: 4px; font-size: 11.5px; color: #6366f1; }
+  .pack .rule { height: 1px; background: #c7d2fe; margin: 12px 0; }
+  .pack-item { padding: 7px 0; border-bottom: 1px dashed #dbe2ff; }
+  .pack-item:last-of-type { border-bottom: 0; }
+  .pack-life {
+    margin-top: 12px; padding: 9px 11px; border-radius: 9px;
+    background: rgba(255, 255, 255, .72); border: 1px dashed #c7d2fe;
+  }
+  .pack-life .lt { font-size: 10.5px; font-weight: 800; color: #3730a3; letter-spacing: .5px; }
+  .pack-life .lr { margin-top: 4px; font-size: 10.6px; line-height: 1.5; color: #4b5563; }
+  .pack-life .lr b { color: #312e81; }
+  .pack-item .fn { font-size: 12.3px; font-weight: 700; color: #1e1b4b; font-family: Consolas, "Microsoft YaHei", monospace; }
+  .pack-item .fd { margin-top: 2px; font-size: 11px; color: #6b7280; }
+  .pack .ver {
+    position: absolute; left: 16px; right: 16px; bottom: 16px;
+    background: #ffffff; border: 1px solid #c7d2fe; border-radius: 9px; padding: 9px 11px;
+  }
+  .pack .ver .v1 { font-size: 11.5px; font-weight: 700; color: #3730a3; }
+  .pack .ver .v2 { margin-top: 2px; font-size: 10.5px; color: #6b7280; }
+  .pack .note {
+    position: absolute; left: 16px; right: 16px; bottom: 82px;
+    font-size: 10.5px; color: #6366f1; text-align: center;
+  }
+
+  /* ---------- band ---------- */
+  .band {
+    margin-top: 22px; height: 168px; background: #fff; border: 1px solid #dfe5ee;
+    border-radius: 16px; padding: 14px 20px; box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+  }
+  .band-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .band-head h2 { font-size: 16px; font-weight: 800; }
+  .band-head h2 span { color: #be123c; }
+  .band-head .meta { font-size: 11.5px; color: #7b879b; }
+  .chips { display: flex; align-items: stretch; gap: 10px; margin-top: 10px; }
+  .chip {
+    flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 9px 11px; position: relative;
+  }
+  .chip h4 { font-size: 12.5px; font-weight: 800; color: #0f172a; }
+  .chip p { margin-top: 4px; font-size: 11px; line-height: 1.55; color: #5a6a80; }
+  .chip:not(:last-child)::after {
+    content: "›"; position: absolute; right: -9px; top: 50%; transform: translateY(-50%);
+    font-size: 18px; color: #94a3b8; font-weight: 700;
+  }
+  .chip.hot { background: #fff1f2; border-color: #fecdd3; }
+
+  .loop-svg { position: absolute; inset: 0; width: 1760px; height: 1240px; pointer-events: none; z-index: 10; }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <header>
+    <div>
+      <div class="title">ReviewMind <em>v4</em> · 目标架构</div>
+      <div class="subtitle">一个契约<b>（域适配包）</b> · 两条流水线<b>（接入编译 / 问数运行时）</b> · 一个闭环<b>（评测与归因）</b></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot done"></i>已有</span>
+      <span><i class="dot part"></i>部分</span>
+      <span><i class="dot todo"></i>待建</span>
+    </div>
+  </header>
+
+  <div class="stage">
+
+    <!-- ========== 左：接入编译 ========== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="tag-a">A · 接入编译</span></h2>
+        <div class="meta">离线 · 每域一次 · 产物可版本化</div>
+      </div>
+      <div class="flow left-flow">
+
+        <div class="node done">
+          <span class="pill done">已有</span>
+          <div class="h"><span class="no">0</span><span class="t">三项输入（后两项可空）</span></div>
+          <div class="b">连接串（密码走 <code>${ENV}</code>）· 业务域一句话 · 敏感列清单</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node part">
+          <span class="pill part">部分</span>
+          <div class="h"><span class="no">1</span><span class="t">只读探针 probe</span></div>
+          <div class="b">方言 / 版本 / 只读验证；写探针期望失败，成功即拒接。SQLite 端到端，PG / MySQL 仅方言级</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node done">
+          <span class="pill done">已有</span>
+          <div class="h"><span class="no">2</span><span class="t">画像 profile</span></div>
+          <div class="b">表 / 列 / 类型 / 主外键 / 空值率 / 基数 / 枚举 / 时间范围；每表 ≤40 行，敏感列整列隐藏</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node done">
+          <span class="pill done">已有</span>
+          <div class="h"><span class="no">3</span><span class="t">语义冷启动</span></div>
+          <div class="b">启发式 + 历史 SQL + 可选 LLM → 候选指标 / 维度 / 口径；每条带 source 与 evidence</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node todo">
+          <span class="pill todo">待建</span>
+          <div class="h"><span class="no">4</span><span class="t">人工确认（置信门）</span></div>
+          <div class="b">高置信自动 / 中置信只看 diff / 低置信丢弃；一次确认，后续复用，可回滚</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node todo">
+          <span class="pill todo">待建</span>
+          <div class="h"><span class="no">5</span><span class="t">打包与版本化</span></div>
+          <div class="b">pack.json + 6 件套 + 本域题集 + 基线；语义版本、变更日志、schema 漂移检测</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node todo">
+          <span class="pill todo">待建</span>
+          <div class="h"><span class="no">6</span><span class="t">接入验收</span></div>
+          <div class="b">第二域 15 题 + 安全 20 题 + 冒烟 10 项；不过 gate 不发布</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========== 中：域适配包 ========== -->
+    <aside class="pack">
+      <div class="cap">DOMAIN PACK</div>
+      <h3>域适配包</h3>
+      <div class="sub">唯一契约 · 运行时只读</div>
+      <div class="rule"></div>
+
+      <div class="pack-item"><div class="fn">schema_card.json</div><div class="fd">结构 / 统计 / 采样口径</div></div>
+      <div class="pack-item"><div class="fn">glossary.json</div><div class="fd">指标 / 维度 / 口径（带证据）</div></div>
+      <div class="pack-item"><div class="fn">join_graph.json</div><div class="fd">连接键 / 基数 / 扇出警告</div></div>
+      <div class="pack-item"><div class="fn">data_calendar.json</div><div class="fd">覆盖 / 缺月 / 新鲜度 / 时区</div></div>
+      <div class="pack-item"><div class="fn">dialect_profile.json</div><div class="fd">方言能力矩阵 / 7 处差异</div></div>
+      <div class="pack-item"><div class="fn">question_suite.json</div><div class="fd">本域 40–60 题 + 判分口径</div></div>
+
+      <div class="pack-life">
+        <div class="lt">生命周期</div>
+        <div class="lr"><b>生成</b> A 流水线 0–5 步，每域一次</div>
+        <div class="lr"><b>消费</b> B 流水线 2–4 步，每次提问</div>
+        <div class="lr"><b>校验</b> C 闭环回归，改包必跑</div>
+      </div>
+
+      <div class="note">换库 = 换包，runtime 零 diff</div>
+      <div class="ver">
+        <div class="v1">v1.2.0 · schema_hash 8f3c…</div>
+        <div class="v2">可回滚 · 变更需重跑本域 + 第二域</div>
+      </div>
+    </aside>
+
+    <!-- ========== 右：问数运行时 ========== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2><span class="tag-b">B · 问数运行时</span></h2>
+        <div class="meta">在线 · 每次提问 · 模型只写 SQL</div>
+      </div>
+      <div class="flow right-flow">
+
+        <div class="node done">
+          <span class="pill done">已有</span>
+          <div class="h"><span class="no">1</span><span class="t">提问</span></div>
+          <div class="b">中文自然语言；同义词 / 简称走 aliases</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node todo">
+          <span class="pill todo">待建</span>
+          <div class="h"><span class="no">2</span><span class="t">意图门 + 澄清</span></div>
+          <div class="b">数据问题 / 闲聊 / 危险请求；歧义只问一次，不猜</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node part">
+          <span class="pill part">部分</span>
+          <div class="h"><span class="no">3</span><span class="t">表路由 + 口径检索</span></div>
+          <div class="b">schema_card 表子集（≤6 表）+ top-k 口径（≤5 条），预算 ≤1.5k token</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node todo">
+          <span class="pill todo">待建</span>
+          <div class="h"><span class="no">4</span><span class="t">查询计划</span></div>
+          <div class="b">指标 / 维度 / 过滤 / 时间窗 / 粒度；先查数据够不够算</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node todo">
+          <span class="pill todo">待建</span>
+          <div class="h"><span class="no">5</span><span class="t">SQL 生成 + 方言适配</span></div>
+          <div class="b">直接写目标方言；转译只做安全子集，语义变化即拒</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node done">
+          <span class="pill done">已有</span>
+          <div class="h"><span class="no">6</span><span class="t">治理链（执行前）</span></div>
+          <div class="b">AST 只读 / 白名单 / RLS / 限行 / EXPLAIN / 超时；每次执行都过</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node part">
+          <span class="pill part">部分</span>
+          <div class="h"><span class="no">7</span><span class="t">执行 + 结果校验</span></div>
+          <div class="b">粒度 / 扇出 / 分母 / 覆盖 / 对账；不过则回灌重写（≤3 轮）</div>
+        </div>
+        <div class="arrow"></div>
+
+        <div class="node part">
+          <span class="pill part">部分</span>
+          <div class="h"><span class="no">8</span><span class="t">回答</span></div>
+          <div class="b">结论 + 口径声明 + SQL + 图 + 局限；可回溯到口径 id</div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========== 底部：评测闭环 ========== -->
+  <section class="band">
+    <div class="band-head">
+      <h2><span>C · 评测与归因闭环</span></h2>
+      <div class="meta">每条轨迹留痕 · 失败样本回流成新候选口径 · 改包必重跑</div>
+    </div>
+    <div class="chips">
+      <div class="chip">
+        <h4>① Trace 采集</h4>
+        <p>问题 / 命中口径 id / 计划 / SQL / 方言 / 守卫判定 / 行数 / 耗时 / token / 校验结果</p>
+      </div>
+      <div class="chip">
+        <h4>② 归因 8 类</h4>
+        <p>E1 口径未命中 · E2 未遵守 · E3 schema 误读 · E4 join 扇出 · E5 方言 · E6 数据缺失 · E7 结果误读 · E8 权限</p>
+      </div>
+      <div class="chip">
+        <h4>③ 6 项门槛</h4>
+        <p>准确率 · 第二域差 ≤10pp · 安全 100% · token ≤3.5k · P90 延迟 · 单题成本</p>
+      </div>
+      <div class="chip">
+        <h4>④ 回归重跑</h4>
+        <p>改包 / 改 guard / 改适配器 / 换模型 → 本域 + 第二域 + 安全集，与基线对比</p>
+      </div>
+      <div class="chip hot">
+        <h4>⑤ 发布或回滚</h4>
+        <p>退化 &gt;1 题阻断；对外只报区间 + 失败类型 + 复现命令，不报单点最高分</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 箭头与回流线 -->
+  <svg class="loop-svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"></path>
+      </marker>
+      <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"></path>
+      </marker>
+    </defs>
+
+    <!-- 左流水线 → 包 -->
+    <line x1="682" y1="579" x2="700" y2="579" stroke="#6366f1" stroke-width="2" marker-end="url(#ar)"></line>
+    <!-- 包 → 右流水线 -->
+    <line x1="1056" y1="579" x2="1074" y2="579" stroke="#6366f1" stroke-width="2" marker-end="url(#ar)"></line>
+
+    <!-- 运行时 trace → 闭环 -->
+    <line x1="1403" y1="1026" x2="1403" y2="1044" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ar2)"></line>
+    <text x="1412" y="1041" font-size="10" fill="#7b879b">trace</text>
+
+    <!-- 闭环 → 人工确认（失败样本回流） -->
+    <path d="M 120 1048 L 14 1048 L 14 717 L 46 717"
+          fill="none" stroke="#6366f1" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar)"></path>
+    <text x="26" y="1040" font-size="10.5" fill="#6366f1">↺ 失败样本回流成候选口径</text>
+  </svg>
+
+</div>
+</body>
+</html>
