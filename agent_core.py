@@ -82,6 +82,12 @@ else:
 _DS_FILE = os.environ.get("REVIEWMIND_DATASOURCE")
 _CONNECTOR = None
 
+# v4-M2 杠杆 C：长结果摘要。只改「给模型看的文本」，不改 df / 判分所需的原始结果。
+_M2_RESULT = os.environ.get("M2_RESULT", "v34") == "lean"
+_RESULT_ROWS = 20 if _M2_RESULT else 50
+_CELL_MAX = 48            # lean 模式下单个长文本单元格的截断长度
+_APPLYMAP = "map" if hasattr(pd.DataFrame, "map") else "applymap"
+
 
 def _get_connector():
     global _CONNECTOR
@@ -90,6 +96,27 @@ def _get_connector():
 
         _CONNECTOR = build_connector(_DS_FILE)
     return _CONNECTOR
+
+
+def _clip_cell(v):
+    """长文本单元格截断，避免一条评论吃掉几百 token。"""
+    if isinstance(v, str) and len(v) > _CELL_MAX:
+        return v[:_CELL_MAX] + "…"
+    return v
+
+
+def _format_result(df, truncated_note=""):
+    """把结果表转成给模型看的文本。lean 模式：前 20 行 + 行列数 + 长文本截断。"""
+    view = df.head(_RESULT_ROWS)
+    if _M2_RESULT:
+        view = getattr(view, _APPLYMAP)(_clip_cell)
+    text = view.to_string(index=False)
+    if _M2_RESULT:
+        shown = min(len(df), _RESULT_ROWS)
+        text += f"\n（共 {len(df)} 行 × {len(df.columns)} 列；仅显示前 {shown} 行，长文本已截断）"
+    if truncated_note:
+        text += truncated_note
+    return text
 
 
 # ---------- 工具：执行 SQL ----------
@@ -106,15 +133,13 @@ def run_sql(sql):
             name = type(e).__name__
             return f"SQL 被拒绝或执行失败：{name}: {e}", None
         df = res.df
-        head = df.head(50).to_string(index=False)
-        if res.truncated:
-            head += f"\n（已截断：超过 {len(df)} 行上限）"
-        return head, df
+        note = f"\n（已截断：超过 {len(df)} 行上限）" if res.truncated else ""
+        return _format_result(df, note), df
 
     conn = sqlite3.connect(DB_PATH)
     try:
         df = pd.read_sql_query(sql, conn)
-        return df.to_string(index=False), df
+        return _format_result(df), df
     except Exception as e:
         return f"SQL 执行失败：{e}", None
     finally:

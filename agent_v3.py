@@ -143,6 +143,65 @@ TOOLS_V2 = [
     },
 ]
 
+# ---------- M2 杠杆 A：工具描述瘦身（M2_TOOLS=lean 打开；默认逐字保留 v3.4） ----------
+_M2_TOOLS = os.environ.get("M2_TOOLS", "v34") == "lean"
+_RUN_SQL_DESC_LEAN = (
+    f"对 {CARD_META['label']} 执行只读 SQL（仅 SELECT/WITH）。"
+    f"可查 {CARD_META['table_count']} 张表：{'、'.join(CARD_META['tables'])}。"
+    if SCHEMA_SRC == "card"
+    else "对 Olist 电商库执行只读 SQL（仅 SELECT/WITH），可查 order_metrics、order_item_metrics 两个视图。"
+)
+if _M2_TOOLS:
+    TOOLS_V2 = [
+        {
+            "type": "function",
+            "function": {
+                "name": "list_tables",
+                "description": "列出库中的表和字段。字段名不确定时先调。",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "lookup_caliber",
+                "description": "检索指标口径（定义/用表/坑）。涉及金额、订单数、客单价、评分、配送、类目、时间范围，或指标可能有歧义时先调。",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"query": {"type": "string", "description": "指标或问题关键词"}},
+                    "required": ["query"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "run_sql",
+                "description": _RUN_SQL_DESC_LEAN,
+                "parameters": {
+                    "type": "object",
+                    "properties": {"sql": {"type": "string", "description": "SELECT 或 WITH 语句"}},
+                    "required": ["sql"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "ask_clarification",
+                "description": "题目无法直接回答（口径歧义大、维度不存在、时间范围不明）时，向用户提出具体问题。",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "question_to_user": {"type": "string", "description": "要问用户的问题，并说明各选项怎么算"},
+                        "reason": {"type": "string", "description": "为什么必须澄清"},
+                    },
+                    "required": ["question_to_user", "reason"],
+                },
+            },
+        },
+    ]
+
 SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手，可以多轮调用工具来回答用户的问题。
 
 工作方式：
@@ -163,6 +222,28 @@ SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手
 - 回答的第一句必须是「口径：……」这一句，一句话说清四件事：指标怎么算、时间窗口、过滤条件（保留什么、排除了什么，空值/取消单怎么处理）；即使系统提示词或工具返回里已经给过口径，也必须在回答里复述一遍，不写这一句视为没交代口径（澄清题、指出缺字段的题可省略）
 - 金额单位是{_CURRENCY}
 - 不要暴露工具调用过程，也不要输出任何标记或代码块
+"""
+
+# ---------- M2 杠杆 B：系统提示词瘦身（M2_PROMPT=lean 打开） ----------
+# 只删与工具描述重复的"怎么选工具"，口径规则与时间对齐规则一条不删。
+_M2_PROMPT = os.environ.get("M2_PROMPT", "v34") == "lean"
+if _M2_PROMPT:
+    SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手，可以多轮调用工具来回答用户的问题。
+
+工作方式：
+- 字段不确定先 list_tables；金额/订单数/客单价/评分/配送/类目/时间范围先 lookup_caliber
+- 口径条目的过滤条件只属于该条目描述的指标：按题目问的指标取对应条目，别把金额的"已签收"套到订单数、件数、运费上
+- 题面出现 Top N / 前 N / 最高(低)的 N 个 → SQL 必须 ORDER BY 排名指标 … LIMIT N，N 与题面一致
+- run_sql 返回「SQL 自检未通过」→ 按提示改 SQL 重试，不要把错误当结果
+- 同比/环比/增长/全年/跨年 → 先看「数据日历」「数据可用性预检」：缺月不许当完整年度；对比要用预检的对齐窗口并在结论写明
+- 对齐窗口对不上、不足 3 个月、或某年整年无数据 → 用 ask_clarification，不要硬算
+- 预检说「不是完整年度」→ 不说「全年」，直接说覆盖到哪个月
+- 题目没法直接答（口径歧义大、维度不存在、时间范围不明）→ ask_clarification，不要编口径硬答
+输出要求：
+- 先结论后数字，中文简洁；数字只来自工具返回，不自行累加或推算
+- 第一句必须是「口径：……」，说清指标算法、时间窗口、过滤条件（保留/排除、空值/取消单）；澄清题、缺字段题可省略
+- 金额单位是{_CURRENCY}
+- 不暴露工具调用过程，不输出标记或代码块
 """
 
 
