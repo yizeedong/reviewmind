@@ -202,6 +202,53 @@ if _M2_TOOLS:
         },
     ]
 
+# ---------- M2 杠杆 E：探索工具合并（M2_MERGE=lean 且 M2_TOOLS=lean 时打开） ----------
+# 动机：28/33 题会连着调 list_tables + lookup_caliber，各占一轮。
+# 合并成一次 explore（库结构 + 相关口径一起返回），把这些题从 2 轮探索压到 1 轮。
+_M2_MERGE = os.environ.get("M2_MERGE", "v34") == "lean"
+if _M2_TOOLS and _M2_MERGE:
+    TOOLS_V2 = [
+        {
+            "type": "function",
+            "function": {
+                "name": "explore",
+                "description": "一次拿全：完整库结构（表/字段/粒度）+ 与问题相关的指标口径。写 SQL 前调一次即可，不要重复调。",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"query": {"type": "string", "description": "题目里的指标或关键词，用于匹配口径"}},
+                    "required": ["query"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "run_sql",
+                "description": _RUN_SQL_DESC_LEAN,
+                "parameters": {
+                    "type": "object",
+                    "properties": {"sql": {"type": "string", "description": "SELECT 或 WITH 语句"}},
+                    "required": ["sql"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "ask_clarification",
+                "description": "题目无法直接回答（口径歧义大、维度不存在、时间范围不明）时，向用户提出具体问题。",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "question_to_user": {"type": "string", "description": "要问用户的问题，并说明各选项怎么算"},
+                        "reason": {"type": "string", "description": "为什么必须澄清"},
+                    },
+                    "required": ["question_to_user", "reason"],
+                },
+            },
+        },
+    ]
+
 SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手，可以多轮调用工具来回答用户的问题。
 
 工作方式：
@@ -246,6 +293,12 @@ if _M2_PROMPT:
 - 不暴露工具调用过程，不输出标记或代码块
 """
 
+if _M2_MERGE and _M2_PROMPT:
+    SYSTEM_PROMPT_V2 = SYSTEM_PROMPT_V2.replace(
+        "- 字段不确定先 list_tables；金额/订单数/客单价/评分/配送/类目/时间范围先 lookup_caliber",
+        "- 写 SQL 前先调一次 explore（query 写题目关键词）：它同时返回库结构与相关口径，不要重复调",
+    )
+
 
 def _usage(resp):
     u = getattr(resp, "usage", None)
@@ -275,6 +328,10 @@ def _exec_tool(name, args, state):
             return list_tables()
         if name == "lookup_caliber":
             return lookup_caliber(args.get("query", ""))
+        if name == "explore":
+            q = args.get("query", "")
+            cal = lookup_caliber(q) if q else "没有找到相关口径。按数据字典的字面含义理解，并在结论里声明口径。"
+            return SCHEMA_TEXT + "\n\n## 与问题相关的口径（相关度从高到低）\n" + cal
         if name == "run_sql":
             sql = args.get("sql", "")
             issues = check_sql(state.get("question", ""), sql)
