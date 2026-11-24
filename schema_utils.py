@@ -1,10 +1,12 @@
 # schema_utils.py
+import os
 import re
 import sqlite3
 from pathlib import Path
 
-# 数据库路径跟随仓库位置，克隆到任何机器都不用改代码
-DB_PATH = str(Path(__file__).resolve().parent / "olist.db")
+# 数据库路径跟随仓库位置，克隆到任何机器都不用改代码；
+# 换域时用 REVIEWMIND_DB 指过去，不改代码（v4-L1）
+DB_PATH = os.environ.get("REVIEWMIND_DB") or str(Path(__file__).resolve().parent / "olist.db")
 
 # 只把这些对象暴露给 Agent。原始表不直接给，避免它绕过视图乱查。
 EXPOSED_OBJECTS = {

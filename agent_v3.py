@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_core import MODEL, get_client, run_sql, SCHEMA_TEXT, _sanitize_conclusion
+from agent_core import CARD_META, SCHEMA_SRC
 from semantic.retrieve import build_idf, load_glossary, retrieve
 from semantic.guards import check_sql, describe as describe_guard   # SQL 硬约束自检（确定性）
 from coverage import calendar_block, precheck   # 数据可用性预检（确定性查询）
@@ -34,10 +35,14 @@ _PREFLIGHT = os.environ.get("PREFLIGHT", "0") != "0"
 # 环境变量 GLOSSARY 可切换：glossary.json（17 条，含 test 来源）或 glossary_lean.json（11 条，无泄漏）
 _SEM_DIR = Path(__file__).resolve().parent / "semantic"
 _GLOSSARY_FILE = os.environ.get("GLOSSARY", "glossary.json")
-_GLOSSARY = load_glossary(str(_SEM_DIR / _GLOSSARY_FILE))
+if os.path.isabs(_GLOSSARY_FILE) or _GLOSSARY_FILE.startswith(("out/", "out\\")):
+    _GLOSSARY_PATH = Path(_GLOSSARY_FILE)
+else:
+    _GLOSSARY_PATH = _SEM_DIR / _GLOSSARY_FILE
+_GLOSSARY = load_glossary(str(_GLOSSARY_PATH))
 _IDF = build_idf(_GLOSSARY)
 
-print(f"[v3] 口径库 {_GLOSSARY_FILE}：{len(_GLOSSARY)} 条；预检索={'开' if _PREFLIGHT else '关'}")
+print(f"[v3] 口径库 {_GLOSSARY_PATH}：{len(_GLOSSARY)} 条；预检索={'开' if _PREFLIGHT else '关'}；schema={SCHEMA_SRC}")
 
 def lookup_caliber(query):
     """按问题检索最相关的 3 条口径，返回给模型。"""
@@ -53,6 +58,27 @@ def lookup_caliber(query):
 def list_tables():
     return SCHEMA_TEXT
 
+
+# ---------- 域相关文案：首域与卡片域分开，首域文案保持逐字不变 ----------
+if SCHEMA_SRC == "card":
+    _RUN_SQL_DESC = (
+        f"对 {CARD_META['label']} 执行只读 SQL。可查 {CARD_META['table_count']} 张表："
+        f"{'、'.join(CARD_META['tables'])}，只允许 SELECT 或 WITH。"
+    )
+    _ROLE_ADJ = "经营"
+    _CURRENCY = CARD_META["currency"]
+    _DOMAIN_BLOCK = (
+        f"## 你服务的业务域\n{CARD_META['domain'] or '（未提供）'}\n"
+        f"数据库：{CARD_META['name']}（{CARD_META['backend']} / {CARD_META['dialect']}）\n\n"
+    )
+else:
+    _RUN_SQL_DESC = (
+        "对 Olist 电商数据库执行只读 SQL。只能查 order_metrics（订单粒度）和 "
+        "order_item_metrics（订单商品粒度）两个视图，只允许 SELECT 或 WITH。"
+    )
+    _ROLE_ADJ = "电商经营"
+    _CURRENCY = "巴西雷亚尔 BRL"
+    _DOMAIN_BLOCK = ""
 
 # ---------- 工具说明书（v2 共 4 个） ----------
 TOOLS_V2 = [
@@ -89,10 +115,7 @@ TOOLS_V2 = [
         "type": "function",
         "function": {
             "name": "run_sql",
-            "description": (
-                "对 Olist 电商数据库执行只读 SQL。只能查 order_metrics（订单粒度）和 "
-                "order_item_metrics（订单商品粒度）两个视图，只允许 SELECT 或 WITH。"
-            ),
+            "description": _RUN_SQL_DESC,
             "parameters": {
                 "type": "object",
                 "properties": {"sql": {"type": "string", "description": "要执行的 SELECT 或 WITH 语句"}},
@@ -120,7 +143,7 @@ TOOLS_V2 = [
     },
 ]
 
-SYSTEM_PROMPT_V2 = """你是一个电商经营数据分析助手，可以多轮调用工具来回答用户的问题。
+SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手，可以多轮调用工具来回答用户的问题。
 
 工作方式：
 - 不确定字段名 → 先 list_tables
@@ -138,7 +161,7 @@ SYSTEM_PROMPT_V2 = """你是一个电商经营数据分析助手，可以多轮�
 - 先给结论，再给关键数字，中文，简洁
 - 引用数字必须来自工具返回的结果，不要自己累加或推算
 - 回答的第一句必须是「口径：……」这一句，一句话说清四件事：指标怎么算、时间窗口、过滤条件（保留什么、排除了什么，空值/取消单怎么处理）；即使系统提示词或工具返回里已经给过口径，也必须在回答里复述一遍，不写这一句视为没交代口径（澄清题、指出缺字段的题可省略）
-- 金额单位是巴西雷亚尔 BRL
+- 金额单位是{_CURRENCY}
 - 不要暴露工具调用过程，也不要输出任何标记或代码块
 """
 
@@ -207,9 +230,11 @@ def build_system_prompt(question):
             parts.append(
                 "## 已按题面预检索的口径（相关度从高到低；直接据此写 SQL，不必再调 lookup_caliber 或 list_tables）\n" + block
             )
-    if _CALENDAR:
+    # 数据日历与可用性预检目前只实现于首域（写死 Olist 的视图/时间范围），
+    # 换域时默认关掉；第二域的时间口径交给 glossary 与模型自己确认（L3 再做成通用）。
+    if _CALENDAR and SCHEMA_SRC == "olist":
         parts.append(calendar_block())       # 常驻：每道题都带，约 70 token
-    if _PRECHECK:
+    if _PRECHECK and SCHEMA_SRC == "olist":
         extra = precheck(question)           # 命中时间对比才追加，不顶掉日历
         if extra:
             parts.append(extra)

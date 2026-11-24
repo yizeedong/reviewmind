@@ -51,8 +51,45 @@ def get_client():
     return _client
 
 
-# 启动时读一次 schema，后续复用
-SCHEMA_TEXT = build_schema_text()
+# 启动时读一次 schema，后续复用。
+# v4-L1：设了 REVIEWMIND_CARD 就用接入层产出的画像卡，不再硬编码 Olist；
+# 不设时行为与 v3.4 完全一致。
+_CARD = None
+_CARD_FILE = os.environ.get("REVIEWMIND_CARD")
+if _CARD_FILE:
+    from dbaccess.bind import load_card, card_schema_text, card_meta
+
+    _CARD = load_card(_CARD_FILE)
+    SCHEMA_TEXT = card_schema_text(_CARD)
+    CARD_META = card_meta(_CARD)
+    SCHEMA_SRC = "card"
+else:
+    SCHEMA_TEXT = build_schema_text()
+    CARD_META = {
+        "name": "Olist",
+        "domain": "Olist 电商",
+        "dialect": "sqlite",
+        "backend": "sqlite",
+        "tables": ["order_metrics", "order_item_metrics"],
+        "table_count": 2,
+        "currency": "巴西雷亚尔 BRL",
+        "label": "Olist 电商数据库",
+    }
+    SCHEMA_SRC = "olist"
+
+# v4-L1：设了 REVIEWMIND_DATASOURCE 就走 Connector（AST 守卫 / 白名单 / 限行 / EXPLAIN），
+# 否则保持原来的 sqlite3 直连。
+_DS_FILE = os.environ.get("REVIEWMIND_DATASOURCE")
+_CONNECTOR = None
+
+
+def _get_connector():
+    global _CONNECTOR
+    if _CONNECTOR is None:
+        from dbaccess.bind import build_connector
+
+        _CONNECTOR = build_connector(_DS_FILE)
+    return _CONNECTOR
 
 
 # ---------- 工具：执行 SQL ----------
@@ -61,6 +98,18 @@ def run_sql(sql):
     ok, reason = is_safe_sql(sql)
     if not ok:
         return f"错误：{reason}", None
+
+    if _DS_FILE:
+        try:
+            res = _get_connector().execute(sql)
+        except Exception as e:
+            name = type(e).__name__
+            return f"SQL 被拒绝或执行失败：{name}: {e}", None
+        df = res.df
+        head = df.head(50).to_string(index=False)
+        if res.truncated:
+            head += f"\n（已截断：超过 {len(df)} 行上限）"
+        return head, df
 
     conn = sqlite3.connect(DB_PATH)
     try:
