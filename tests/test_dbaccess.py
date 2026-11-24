@@ -111,6 +111,33 @@ class DbAccessTest(unittest.TestCase):
         with self.assertRaises(UnsafeSql):
             self.connector.execute("SELECT * FROM customers", allowlist=["orders"])
 
+    # ---------- 敏感列 ----------
+    def test_sensitive_exclude(self) -> None:
+        """误判豁免：命中正则的列可以被显式排除，且已加清单仍然生效。"""
+        import sqlite3
+
+        db = Path(self.tmp.name) / "pii.db"
+        con = sqlite3.connect(db)
+        con.execute("CREATE TABLE pii (id INTEGER, email TEXT, email_verified INTEGER, contact TEXT)")
+        con.execute("INSERT INTO pii VALUES (1, 'a@b.com', 1, 'wx123')")
+        con.commit()
+        con.close()
+
+        src = DataSource.from_inputs(
+            db, name="pii", domain="敏感列测试",
+            sensitive_columns="contact", sensitive_exclude="email_verified",
+        )
+        connector = Connector(src)
+        try:
+            card = profile_database(connector)
+        finally:
+            connector.close()
+        cols = {c["name"]: c for c in card["tables"][0]["columns"]}
+        self.assertTrue(cols["email"].get("sensitive"))
+        self.assertTrue(cols["contact"].get("sensitive"))       # 显式清单仍生效
+        self.assertFalse(cols["email_verified"].get("sensitive"))  # 正则误判被解除
+        self.assertIn("已隐藏 2 个敏感列", card["tables"][0]["text"])
+
     # ---------- 画像 ----------
     def test_profile_quality(self) -> None:
         self.assertEqual(self.card["stats"]["table_count"], 6)

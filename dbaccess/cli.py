@@ -56,6 +56,8 @@ def _build_source(args) -> DataSource:
             ds.domain = args.domain
         if getattr(args, "sensitive", None):
             ds.sensitive_columns = [x.strip() for x in args.sensitive.split(",") if x.strip()]
+        if getattr(args, "sensitive_exclude", None):
+            ds.sensitive_exclude = [x.strip() for x in args.sensitive_exclude.split(",") if x.strip()]
         if getattr(args, "allowlist", None):
             ds.schema_allowlist = [x.strip() for x in args.allowlist.split(",") if x.strip()]
         if getattr(args, "max_rows", None):
@@ -72,6 +74,7 @@ def _build_source(args) -> DataSource:
         domain=getattr(args, "domain", "") or "",
         name=getattr(args, "name", None),
         sensitive_columns=getattr(args, "sensitive", None),
+        sensitive_exclude=getattr(args, "sensitive_exclude", None),
         schema_allowlist=getattr(args, "allowlist", None),
         rls=_parse_rls(getattr(args, "rls", None)),
         max_rows=args.max_rows or 10_000,
@@ -163,6 +166,7 @@ def cmd_connect(args) -> int:
                 row_cap=ds.profile_row_cap,
                 random_sample_max_rows=ds.random_sample_max_rows,
                 sensitive=ds.sensitive_columns,
+                sensitive_exclude=ds.sensitive_exclude,
             ),
         )
         timings["profile_ms"] = round((time.perf_counter() - t) * 1000)
@@ -273,6 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--name")
         sp.add_argument("--domain", help="业务域一句话")
         sp.add_argument("--sensitive", help="敏感列，逗号分隔；留空则按列名自动识别")
+        sp.add_argument("--sensitive-exclude", help="误判豁免列，逗号分隔（命中正则但不敏感）")
         sp.add_argument("--allowlist", help="只暴露这些表，逗号分隔")
         sp.add_argument("--rls", action="append", help="行级过滤 列=值 或 列=a|b，可重复")
         sp.add_argument("--max-rows", type=int)

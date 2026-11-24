@@ -44,12 +44,17 @@ class ProfileOptions:
     row_cap: int = 200_000
     random_sample_max_rows: int = 200_000
     sensitive: list[str] | None = None
+    # 误判豁免：显式列名不进卡片（优先于正则），也优先于 sensitive 清单之外的正则命中
+    sensitive_exclude: list[str] | None = None
 
     def is_sensitive(self, column: str) -> bool:
         name = column.lower()
         for item in self.sensitive or []:
             if name == item.lower():
                 return True
+        for item in self.sensitive_exclude or []:
+            if name == item.lower():
+                return False
         return bool(_SENSITIVE_RE.search(column))
 
 
@@ -224,6 +229,11 @@ def _looks_time(type_str: str) -> bool:
 
 def profile_database(connector: Connector, opts: ProfileOptions | None = None) -> dict:
     opts = opts or ProfileOptions()
+    # 数据源上声明的敏感列/豁免列，默认就生效；显式传 opts 时以 opts 为准
+    if opts.sensitive is None:
+        opts.sensitive = list(connector.source.sensitive_columns or [])
+    if opts.sensitive_exclude is None:
+        opts.sensitive_exclude = list(connector.source.sensitive_exclude or [])
     inspector = sa.inspect(connector.engine)
     schema = inspector.default_schema_name
 

@@ -132,6 +132,8 @@ class DataSource:
     domain: str = ""
     name: str = ""
     sensitive_columns: list[str] = field(default_factory=list)
+    # 误判豁免：列名命中正则但业务上不敏感（如 email_verified），显式排除
+    sensitive_exclude: list[str] = field(default_factory=list)
     schema_allowlist: list[str] = field(default_factory=list)
     rls: RlsRule | list[RlsRule] | None = None
     max_rows: int = 10_000
@@ -150,6 +152,7 @@ class DataSource:
         elif isinstance(self.rls, (list, tuple)):
             self.rls = [RlsRule(**r) if isinstance(r, dict) else r for r in self.rls]
         self.sensitive_columns = _dedupe([c.strip() for c in (self.sensitive_columns or []) if c.strip()])
+        self.sensitive_exclude = _dedupe([c.strip() for c in (self.sensitive_exclude or []) if c.strip()])
         self.schema_allowlist = _dedupe([c.strip() for c in (self.schema_allowlist or []) if c.strip()])
         if self.max_rows < 1:
             raise ValueError("max_rows 必须 >= 1")
@@ -162,11 +165,15 @@ class DataSource:
         url: str,
         domain: str = "",
         sensitive_columns: str | list[str] | None = None,
+        sensitive_exclude: str | list[str] | None = None,
         **kwargs,
     ) -> "DataSource":
         if isinstance(sensitive_columns, str):
             sensitive_columns = re.split(r"[,，;\s]+", sensitive_columns)
-        return cls(url=url, domain=domain, sensitive_columns=list(sensitive_columns or []), **kwargs)
+        if isinstance(sensitive_exclude, str):
+            sensitive_exclude = re.split(r"[,，;\s]+", sensitive_exclude)
+        return cls(url=url, domain=domain, sensitive_columns=list(sensitive_columns or []),
+                   sensitive_exclude=list(sensitive_exclude or []), **kwargs)
 
     # ---------- 序列化 ----------
     def to_dict(self) -> dict:
