@@ -84,6 +84,16 @@ DEEPSEEK_API_KEY=sk-xxxxxxxx
 streamlit run app.py
 ```
 
+也可以只起 HTTP 接口，给自建前端或别的客户端用：
+
+```bash
+uvicorn web_api:app --reload --port 8000
+```
+
+- `POST /api/ask` 一次性返回；`POST /api/ask/stream` 用 SSE 分阶段推送（stage → result → done）
+- 跨域白名单 `CORS_ORIGINS`（默认放行 localhost:3000），访问口令 `ACCESS_CODE`
+- 从零写界面的 5 晚实操指南见 [docs/ReviewMind_前端小手册_20261127.md](docs/ReviewMind_前端小手册_20261127.md)
+
 ## 架构与数据流
 
 ```
@@ -126,7 +136,7 @@ streamlit run app.py
 | `semantic/guards.py` | 执行前对账：题面的 Top-N / 金额口径 / 只读要求 ↔ SQL 结构是否一致 |
 | `coverage.py` | 数据可用性预检：某年缺月、整年无数据、同比窗口能不能对齐 |
 | `tests/test_guards.py` | 守卫的 17 条离线单测，不连库、不花钱 |
-| `docs/` | [v3.4 详细流程图](docs/v3.4_详细流程图.md)、[15 题泛化盲测报告](docs/泛化盲测_15题_报告.md)、[v4 生产级规划](docs/ReviewMind_v4_生产级规划_20261127.md)、[v4 选型决策表](docs/ReviewMind_v4_选型决策表.xlsx)、[前端部署交付路线](docs/ReviewMind_前端部署学习与交付路线_20261127.md)、[交互层澄清与分流](docs/问数Agent_澄清与分流设计_20261127.md)、[痛点细化](docs/问数Agent_痛点细化_20261127.md)、[能力验收](docs/ReviewMind_v4_能力验收_20261127.md)、[产品角色与人工介入点](docs/ReviewMind_产品角色与人工介入点_20261127.md) |
+| `docs/` | [v3.4 详细流程图](docs/v3.4_详细流程图.md)、[15 题泛化盲测报告](docs/泛化盲测_15题_报告.md)、[v4 生产级规划](docs/ReviewMind_v4_生产级规划_20261127.md)、[v4 选型决策表](docs/ReviewMind_v4_选型决策表.xlsx)、[前端部署交付路线](docs/ReviewMind_前端部署学习与交付路线_20261127.md)、[前端 5 晚小手册](docs/ReviewMind_前端小手册_20261127.md)、[交互层澄清与分流](docs/问数Agent_澄清与分流设计_20261127.md)、[痛点细化](docs/问数Agent_痛点细化_20261127.md)、[能力验收](docs/ReviewMind_v4_能力验收_20261127.md)、[产品角色与人工介入点](docs/ReviewMind_产品角色与人工介入点_20261127.md) |
 | `schema_utils.py` | 动态读取 schema 生成提示词、SQL 只读校验 |
 | `import_olist.py` | 原始 CSV → `olist.db`，建表/索引/视图 |
 | `inspect_db.py` | 人工排查数据库对象的小工具 |

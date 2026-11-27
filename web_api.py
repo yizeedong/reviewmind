@@ -1,0 +1,193 @@
+# -*- coding: utf-8 -*-
+"""ReviewMind Web API：把 agent_v3.ask_agent 包成浏览器能调的 HTTP 接口。
+
+为什么需要它：Streamlit 只能自己渲染，前端（Next.js）要的是一个 HTTP 契约。
+
+启动（Windows，在仓库根目录）：
+    D:/Tools/miniconda3/envs/dsh-agent/python.exe -m uvicorn web_api:app --reload --port 8000
+
+自测：
+    curl http://127.0.0.1:8000/api/health
+    curl -X POST http://127.0.0.1:8000/api/ask -H "Content-Type: application/json" -d "{\"question\":\"2017 年每月 GMV 是多少？\"}"
+
+接口：
+    GET  /api/health       健康检查（前端启动时探活）
+    GET  /api/examples     示例问题（前端空态直接用）
+    POST /api/ask          一次性返回完整结果（最简单，先跑通这个）
+    POST /api/ask/stream   SSE 分阶段推送：stage → result → done
+"""
+import json
+import os
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
+# 只允许这些来源跨域访问；部署后把 Vercel 域名加进环境变量 CORS_ORIGINS
+ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if o.strip()
+]
+# 可选访问口令：设了就必须带 X-Access-Code 头，没设就是本地开发模式
+ACCESS_CODE = os.environ.get("ACCESS_CODE", "").strip()
+
+app = FastAPI(title="ReviewMind API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ORIGINS,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+_agent = None
+_import_error: Optional[str] = None
+
+
+def get_agent():
+    """延迟导入：/api/health 不该因为模型配置缺失而挂掉。"""
+    global _agent, _import_error
+    if _agent is None and _import_error is None:
+        try:
+            import agent_v3
+
+            _agent = agent_v3
+        except Exception as e:  # 缺依赖 / 缺 key / 口径库坏了，都在这里暴露
+            _import_error = f"{type(e).__name__}: {e}"
+    if _agent is None:
+        raise HTTPException(status_code=500, detail=f"后端不可用：{_import_error}")
+    return _agent
+
+
+def check_code(code: Optional[str]) -> None:
+    if ACCESS_CODE and code != ACCESS_CODE:
+        raise HTTPException(status_code=401, detail="访问口令不正确")
+
+
+class AskBody(BaseModel):
+    question: str = ""
+    history: list = []  # 先留位：当前 ask_agent 只吃单轮，接多轮时再用
+
+
+EXAMPLES = [
+    "2017 年每月 GMV 是多少？",
+    "收入最高的 10 个商品类目？",
+    "各支付方式的订单数和平均客单价？",
+    "配送延迟最严重的 10 个州？",
+    "1 星订单的订单状态分布？",
+]
+
+
+def to_payload(trace: dict) -> dict:
+    """把 agent 的 trace 变成前端契约。前端只认这个结构，内部字段随便改。"""
+    usage = trace.get("usage") or {}
+    tokens = sum(int(v.get("total_tokens", 0) or 0) for v in usage.values())
+    conclusion = trace.get("conclusion") or ""
+    return {
+        "ok": trace.get("error") is None and bool(conclusion),
+        "question": trace.get("question"),
+        "conclusion": conclusion,
+        "sql": trace.get("sql"),
+        "columns": trace.get("result_columns") or [],
+        "rows": trace.get("result_rows") or [],
+        "latency_ms": trace.get("latency_ms") or 0,
+        "tokens": tokens,
+        "rounds": trace.get("rounds") or 0,
+        "error": trace.get("error"),
+        "guard_notes": trace.get("guard_notes") or [],
+    }
+
+
+def sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@app.get("/api/health")
+def health():
+    ok = _agent is not None or _import_error is None
+    return {
+        "ok": ok,
+        "agent_loaded": _agent is not None,
+        "import_error": _import_error,
+        "auth_required": bool(ACCESS_CODE),
+    }
+
+
+@app.get("/api/examples")
+def examples():
+    return {"examples": EXAMPLES}
+
+
+@app.post("/api/ask")
+def ask(body: AskBody, x_access_code: Optional[str] = Header(None, alias="X-Access-Code")):
+    check_code(x_access_code)
+    question = (body.question or "").strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="question 不能为空")
+    agent = get_agent()
+    trace = agent.ask_agent(question)  # 同步函数，FastAPI 会自动放进线程池
+    return to_payload(trace)
+
+
+@app.post("/api/ask/stream")
+def ask_stream(body: AskBody, x_access_code: Optional[str] = Header(None, alias="X-Access-Code")):
+    check_code(x_access_code)
+    question = (body.question or "").strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="question 不能为空")
+    agent = get_agent()
+
+    def generate():
+        box: dict = {}
+        t0 = time.time()
+
+        def work():
+            try:
+                box["trace"] = agent.ask_agent(question)
+            except Exception as e:
+                box["error"] = f"{type(e).__name__}: {e}"
+
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+
+        yield sse("stage", {"text": "正在理解问题、匹配口径…", "elapsed_ms": 0})
+        # agent 目前是一次性返回，这里用"心跳 + 已用时"诚实地告诉用户没卡死；
+        # 想做到逐 token，需要把 agent 循环里的 stream=True 打开（手册第 5 节）。
+        while thread.is_alive():
+            thread.join(timeout=2.0)
+            if thread.is_alive():
+                yield sse(
+                    "stage",
+                    {
+                        "text": f"已用时 {int(time.time() - t0)}s：正在查数并组织结论…",
+                        "elapsed_ms": int((time.time() - t0) * 1000),
+                    },
+                )
+
+        if "error" in box:
+            yield sse("error", {"message": box["error"]})
+        else:
+            yield sse("result", to_payload(box["trace"]))
+        yield sse("done", {"elapsed_ms": int((time.time() - t0) * 1000)})
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",  # 防止 nginx / Vercel 把流缓冲成一次性返回
+        },
+    )
