@@ -89,6 +89,11 @@ _COUNT_DISTINCT_ORDER_RE = re.compile(r"count\s*\(\s*distinct[^()]{0,80}?\border
 # E. 题面问“平均评分”，SQL 直接在商品明细行上 AVG(review_score)（按件数加权）
 _AVG_SCORE_Q_RE = re.compile(r"平均评分|平均分|评分最高|评分最低|评分")
 _AVG_SCORE_SQL_RE = re.compile(r"\bavg\s*\([^()]{0,60}review_score", re.I)
+_GROUP_BY_RE = re.compile(r"\bgroup\s+by\s+([^;]+)", re.I)
+_DIM_NAMES = {
+    "payment_type", "product_category", "customer_state", "seller_state", "order_status",
+    "customer_city", "seller_city", "product_id", "seller_id", "customer_id", "review_score",
+}
 _ORDER_LEVEL_RE = re.compile(r"group\s+by\s+[^;]{0,80}?\border_id\b|group\s+by\s+1\s*,\s*2\b", re.I)
 
 
@@ -263,6 +268,29 @@ def check_sql(question: str, sql: str) -> list[str]:
             "平均评分是订单级指标，直接在 order_item_metrics 商品行上 AVG 会按件数加权；"
             "先按 (分组列, order_id) 聚合出每单评分，再对分组列求平均"
         )
+
+    # 9. 按维度分组算平均/比率：空维度必须显式排除，否则多出一个 NULL 组
+    if _GRAIN_AVG_RE.search(bare) or (
+        _RATIO_Q_RE.search(str(question or "")) and _DIVISION_RE.search(bare)
+    ):
+        m = _GROUP_BY_RE.search(bare)
+        if m:
+            for piece in m.group(1).split(","):
+                col = piece.strip().split()[0]
+                if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", col):
+                    continue
+                base = col.split(".")[-1].lower()
+                if base not in _DIM_NAMES:
+                    continue
+                if re.search(rf"\b{base}\b\s+is\s+not\s+null", bare, re.I):
+                    continue
+                if re.search(rf"trim\s*\(\s*{base}\s*\)\s*<>", bare, re.I):
+                    continue
+                issues.append(
+                    f"按 {base} 分组算平均/比率时没有排除空值：会多出一个 {base} 为 NULL 的分组；"
+                    f"加 WHERE {base} IS NOT NULL（或 TRIM({base}) <> ''）再分组"
+                )
+                break
 
     return issues
 
