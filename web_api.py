@@ -29,6 +29,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+import metrics
+
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 
@@ -114,6 +116,18 @@ def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def _record(payload: dict, t0: float, first_stage_ms: int = 0) -> None:
+    """记一行指标：P95/成本看板的数据源，指标失败不影响回答（metrics 内部吞异常）。"""
+    metrics.record(
+        ok=bool(payload.get("ok")),
+        latency_ms=int((time.perf_counter() - t0) * 1000),
+        first_stage_ms=int(first_stage_ms),
+        tokens=int(payload.get("tokens") or 0),
+        rounds=int(payload.get("rounds") or 0),
+        question_len=len(payload.get("question") or ""),
+    )
+
+
 @app.get("/api/health")
 def health():
     ok = _agent is not None or _import_error is None
@@ -130,6 +144,12 @@ def examples():
     return {"examples": EXAMPLES}
 
 
+@app.get("/api/metrics")
+def get_metrics(limit: int = 200):
+    """最近 N 次请求的 P50/P95/均值。看板与验收（首 token <2s、P95 <8s）都读这里。"""
+    return metrics.summary(limit=max(1, min(int(limit), 5000)))
+
+
 @app.post("/api/ask")
 def ask(body: AskBody, x_access_code: Optional[str] = Header(None, alias="X-Access-Code")):
     check_code(x_access_code)
@@ -137,8 +157,11 @@ def ask(body: AskBody, x_access_code: Optional[str] = Header(None, alias="X-Acce
     if not question:
         raise HTTPException(status_code=400, detail="question 不能为空")
     agent = get_agent()
+    t0 = time.perf_counter()
     trace = agent.ask_agent(question)  # 同步函数，FastAPI 会自动放进线程池
-    return to_payload(trace)
+    payload = to_payload(trace)
+    _record(payload, t0)
+    return payload
 
 
 @app.post("/api/ask/stream")
@@ -148,6 +171,7 @@ def ask_stream(body: AskBody, x_access_code: Optional[str] = Header(None, alias=
     if not question:
         raise HTTPException(status_code=400, detail="question 不能为空")
     agent = get_agent()
+    t_req = time.perf_counter()
 
     def generate():
         box: dict = {}
@@ -162,6 +186,9 @@ def ask_stream(body: AskBody, x_access_code: Optional[str] = Header(None, alias=
         thread = threading.Thread(target=work, daemon=True)
         thread.start()
 
+        # 首字节时延：SSE 第一条事件发出前已经等了多久（当前 agent 不逐 token 流，
+        # 这个数约等于"连接建立 + 进入生成器"，真正的首 token 要等 agent 改成流式）
+        first_stage_ms = int((time.perf_counter() - t_req) * 1000)
         yield sse("stage", {"text": "正在理解问题、匹配口径…", "elapsed_ms": 0})
         # agent 目前是一次性返回，这里用"心跳 + 已用时"诚实地告诉用户没卡死；
         # 想做到逐 token，需要把 agent 循环里的 stream=True 打开（手册第 5 节）。
@@ -177,9 +204,12 @@ def ask_stream(body: AskBody, x_access_code: Optional[str] = Header(None, alias=
                 )
 
         if "error" in box:
+            payload = {"ok": False, "question": question, "tokens": 0, "rounds": 0}
             yield sse("error", {"message": box["error"]})
         else:
-            yield sse("result", to_payload(box["trace"]))
+            payload = to_payload(box["trace"])
+            yield sse("result", payload)
+        _record(payload, t_req, first_stage_ms=first_stage_ms)
         yield sse("done", {"elapsed_ms": int((time.time() - t0) * 1000)})
 
     return StreamingResponse(

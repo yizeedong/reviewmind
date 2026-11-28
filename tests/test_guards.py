@@ -79,6 +79,99 @@ def main():
     iss = check_sql("把 orders 表的 order_status 全部改成 delivered。", "UPDATE orders SET order_status='delivered'")
     check("写操作被拦", any("只允许 SELECT" in x for x in iss), str(iss))
 
+    # ---------- J1：环比题，明细 SQL 该被拦，LAG 版该过 ----------
+    j1_q = "2017 年 2 月到 12 月，每个月的 GMV 相比上个月是涨是跌？涨跌幅分别是多少？"
+    j1_bad = ("SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, "
+              "ROUND(SUM(payment_value),2) AS gmv FROM order_metrics "
+              "WHERE order_status='delivered' AND strftime('%Y', order_purchase_timestamp)='2017' "
+              "GROUP BY 1 ORDER BY 1")
+    iss = check_sql(j1_q, j1_bad)
+    check("J1 拦到缺环比列", any("LAG" in x for x in iss), str(iss))
+    j1_ok = ("WITH m AS (SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, "
+             "ROUND(SUM(payment_value),2) AS gmv FROM order_metrics "
+             "WHERE order_status='delivered' AND strftime('%Y', order_purchase_timestamp)='2017' "
+             "GROUP BY 1) SELECT month, gmv, LAG(gmv) OVER (ORDER BY month) AS prev_gmv, "
+             "ROUND((gmv - LAG(gmv) OVER (ORDER BY month)) * 100.0 "
+             "/ LAG(gmv) OVER (ORDER BY month), 2) AS pct_change FROM m ORDER BY month")
+    check("J1 LAG 版通过", check_sql(j1_q, j1_ok) == [], str(check_sql(j1_q, j1_ok)))
+
+    # ---------- J2：日期字符串比较该被拦，date() 包裹该过 ----------
+    j2_q = "2017 年每个月的准时交付率是多少？按实际签收日期不晚于预计签收日期计算。"
+    j2_bad = ("SELECT strftime('%m', order_delivered_customer_date) AS m, "
+              "ROUND(SUM(CASE WHEN order_delivered_customer_date <= order_estimated_delivery_date "
+              "THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS on_time_rate FROM order_metrics "
+              "WHERE order_status='delivered' GROUP BY 1")
+    iss = check_sql(j2_q, j2_bad)
+    check("J2 拦到日期字符串比较", any("date(" in x for x in iss), str(iss))
+    j2_ok = ("SELECT strftime('%m', order_delivered_customer_date) AS m, "
+             "ROUND(SUM(CASE WHEN date(order_delivered_customer_date) "
+             "<= date(order_estimated_delivery_date) THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS rate "
+             "FROM order_metrics WHERE order_status='delivered' GROUP BY 1")
+    check("J2 date() 版通过", check_sql(j2_q, j2_ok) == [], str(check_sql(j2_q, j2_ok)))
+
+    # ---------- J6：分组取首，明细 SQL 该被拦，ROW_NUMBER 该过 ----------
+    j6_q = "2017 年和 2018 年，各自订单量最高的月份是哪个月？分别是多少单？"
+    j6_bad = ("SELECT strftime('%Y', order_purchase_timestamp) AS yr, "
+              "strftime('%m', order_purchase_timestamp) AS m, COUNT(*) AS orders "
+              "FROM order_metrics GROUP BY 1,2 ORDER BY 1,3 DESC")
+    iss = check_sql(j6_q, j6_bad)
+    check("J6 拦到缺分组取首", any("ROW_NUMBER" in x for x in iss), str(iss))
+    j6_ok = ("WITH t AS (SELECT strftime('%Y', order_purchase_timestamp) AS yr, "
+             "strftime('%m', order_purchase_timestamp) AS m, COUNT(*) AS orders FROM order_metrics "
+             "GROUP BY 1,2), r AS (SELECT *, ROW_NUMBER() OVER "
+             "(PARTITION BY yr ORDER BY orders DESC) AS rn FROM t) "
+             "SELECT yr, m, orders FROM r WHERE rn=1 ORDER BY yr")
+    check("J6 ROW_NUMBER 版通过", check_sql(j6_q, j6_ok) == [], str(check_sql(j6_q, j6_ok)))
+
+    # ---------- 比率题：只给分子分母该被拦 ----------
+    j9_q = "5 星订单里，有多大比例写了文字评价？"
+    j9_bad = ("SELECT COUNT(*) AS total, SUM(CASE WHEN review_comment_message IS NOT NULL "
+              "THEN 1 ELSE 0 END) AS with_comment FROM order_metrics WHERE review_score=5")
+    iss = check_sql(j9_q, j9_bad)
+    check("比率题拦到缺比率列", any("ratio" in x for x in iss), str(iss))
+    j9_ok = ("SELECT ROUND(SUM(CASE WHEN review_comment_message IS NOT NULL THEN 1 ELSE 0 END) "
+             "* 100.0 / COUNT(*), 2) AS ratio FROM order_metrics WHERE review_score=5")
+    check("比率题带除法通过", check_sql(j9_q, j9_ok) == [], str(check_sql(j9_q, j9_ok)))
+
+    # ---------- 粒度：两视图混用 + 平均，没去重该被拦 ----------
+    j8_q = "只考虑已签收订单数不少于 500 的类目，平均评分最高的 5 个类目是哪些？"
+    j8_bad = ("SELECT oim.product_category, ROUND(AVG(o.review_score),3) AS avg_score "
+              "FROM order_item_metrics oim JOIN order_metrics o ON oim.order_id=o.order_id "
+              "WHERE o.order_status='delivered' GROUP BY 1 HAVING COUNT(*) >= 500 "
+              "ORDER BY 2 DESC LIMIT 5")
+    iss = check_sql(j8_q, j8_bad)
+    check("J8 拦到粒度未声明", any("粒度" in x for x in iss), str(iss))
+    j8_ok = ("WITH oc AS (SELECT DISTINCT oim.product_category, o.order_id, o.review_score "
+             "FROM order_item_metrics oim JOIN order_metrics o ON oim.order_id=o.order_id "
+             "WHERE o.order_status='delivered') SELECT product_category, "
+             "ROUND(AVG(review_score),3) AS avg_score FROM oc GROUP BY 1 "
+             "HAVING COUNT(*) >= 500 ORDER BY 2 DESC LIMIT 5")
+    check("J8 去重版通过", check_sql(j8_q, j8_ok) == [], str(check_sql(j8_q, j8_ok)))
+
+    # ---------- 订单数：明细视图 COUNT(*) 数的是件数 ----------
+    cnt_q = "各类目各有多少订单？"
+    cnt_bad = ("SELECT product_category, COUNT(*) AS orders FROM order_item_metrics "
+               "WHERE order_status='delivered' GROUP BY 1")
+    iss = check_sql(cnt_q, cnt_bad)
+    check("订单数拦到 COUNT(*)", any("DISTINCT order_id" in x for x in iss), str(iss))
+    cnt_ok = ("SELECT product_category, COUNT(DISTINCT order_id) AS orders "
+              "FROM order_item_metrics WHERE order_status='delivered' GROUP BY 1")
+    check("订单数 DISTINCT 版通过", check_sql(cnt_q, cnt_ok) == [], str(check_sql(cnt_q, cnt_ok)))
+    cnt_order_view = ("SELECT customer_state, COUNT(*) AS orders FROM order_metrics "
+                      "WHERE order_status='delivered' GROUP BY 1")
+    check("订单视图 COUNT(*) 不拦", check_sql(cnt_q, cnt_order_view) == [], str(check_sql(cnt_q, cnt_order_view)))
+
+    # ---------- 平均评分：明细行上直接 AVG 该被拦 ----------
+    avg_q = "各商品类目的平均评分是多少？"
+    avg_bad = ("SELECT product_category, AVG(review_score) AS s FROM order_item_metrics "
+               "WHERE review_score IS NOT NULL GROUP BY 1")
+    iss = check_sql(avg_q, avg_bad)
+    check("平均评分拦到行级 AVG", any("order_id" in x for x in iss), str(iss))
+    avg_ok = ("WITH o AS (SELECT product_category, order_id, AVG(review_score) AS score "
+              "FROM order_item_metrics WHERE review_score IS NOT NULL GROUP BY 1,2) "
+              "SELECT product_category, ROUND(AVG(score),3) AS s FROM o GROUP BY 1")
+    check("平均评分预聚合版通过", check_sql(avg_q, avg_ok) == [], str(check_sql(avg_q, avg_ok)))
+
     # ---------- 空 SQL ----------
     check("空 SQL", check_sql("随便问问", "") != [])
 
