@@ -252,6 +252,24 @@ if _M2_TOOLS and _M2_MERGE:
         },
     ]
 
+# 跨域泄漏修复：这两条规则原先写死了 Olist 的视图名，换成卡片域（jaffle）后
+# 提示词里仍会出现 order_metrics，等于把首域的名字带进第二域。现在按 schema 来源分叉，
+# Olist 路径逐字不变（不影响 33 题），卡片路径用通用说法（订单主表/明细表、订单主键）。
+_GRANULE_BULLET = (
+    "- 同一条 SQL 同时用 order_metrics 和 order_item_metrics 算平均/占比时，先声明粒度："
+    "订单级先按 order_id 去重再聚合，结论里写明是订单级还是明细行级"
+    if SCHEMA_SRC != "card"
+    else "- 同一条 SQL 同时用订单主表和明细表算平均/占比时，先声明粒度："
+    "订单级先按订单主键去重再聚合，结论里写明是订单级还是明细行级"
+)
+_ORDER_COUNT_BULLET = (
+    "- 订单数/单量用 COUNT(DISTINCT order_id)（明细视图一行一件商品）"
+    if SCHEMA_SRC != "card"
+    else "- 订单数/单量用 COUNT(DISTINCT 订单主键)（明细视图一行一件商品）"
+) + "；按维度分组时的空值：问\"分别有多少/几条\"这类计数保留空值组（NULL 单列一行），" \
+    "问\"平均/占比/比率\"先排除该维度为空的组再算；" \
+    "月份输出 strftime('%Y-%m')，年份输出 strftime('%Y')，不要只给 01–12"
+
 SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手，可以多轮调用工具来回答用户的问题。
 
 工作方式：
@@ -262,8 +280,8 @@ SYSTEM_PROMPT_V2 = _DOMAIN_BLOCK + f"""你是一个{_ROLE_ADJ}数据分析助手
 - 派生指标必须落进结果表：环比/涨跌 → 先在整个时间范围上算 LAG(指标) OVER (ORDER BY 时间)，再筛掉没有上期的第一行（基期不能提前被 WHERE 过滤），且输出区间必须与题面一致（题面"2 月到 12 月"就不能出现 1 月）；每组最高/最低的一行 → ROW_NUMBER() OVER (PARTITION BY 分组 ORDER BY 指标 DESC) 取 rn=1；占比/…率 → 结果表必须有「分子 * 100.0 / 分母」列，只给分子分母不算答完（占比/份额题：分子按维度分组时可排除该维度为空的行，但分母必须是全量总额，不能套用分子的非空过滤）
 - 文本字段判断"有没有写"用 TRIM(字段) <> ''（空字符串不算有），不能只写 IS NOT NULL；但这条只在题面问"有多少条写了/缺失"时用，分组统计不要拿它当默认过滤条件（NULL 是单独一组）
 - 两个 *_date 列比较必须用 date() 包裹（预计签收是当天 00:00，否则当天下午签收会被算成迟到），或直接用 delivery_delay_days
-- 同一条 SQL 同时用 order_metrics 和 order_item_metrics 算平均/占比时，先声明粒度：订单级先按 order_id 去重再聚合，结论里写明是订单级还是明细行级
-- 订单数/单量用 COUNT(DISTINCT order_id)（明细视图一行一件商品）；按维度分组时的空值：问"分别有多少/几条"这类计数保留空值组（NULL 单列一行），问"平均/占比/比率"先排除该维度为空的组再算；月份输出 strftime('%Y-%m')，年份输出 strftime('%Y')，不要只给 01–12
+{_GRANULE_BULLET}
+{_ORDER_COUNT_BULLET}
 - 订单级均值（平均评分、平均分期数）先在明细视图里按 (维度, order_id) 聚合再求平均，不要直接对商品行 AVG
 - run_sql 返回「SQL 自检未通过」时，按提示改 SQL 重新调用，不要把错误当结果
 - 需要数据 → 用 run_sql 查，一次只查你真正需要的东西
