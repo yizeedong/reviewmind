@@ -100,6 +100,10 @@ _DIM_NAMES = {
 }
 _ORDER_LEVEL_RE = re.compile(r"group\s+by\s+[^;]{0,80}?\border_id\b|group\s+by\s+1\s*,\s*2\b", re.I)
 
+# F. 复购类题：同一用户要靠 customer_unique_id 合并多单（order_metrics 的 customer_id 一单一号）
+_PURCHASE_Q_RE = re.compile(r"复购|重复购买|多次购买")
+_UNIQUE_USER_RE = re.compile(r"customer_unique_id", re.I)
+
 
 def _strip_literals(sql: str) -> str:
     """去掉字符串字面量与注释，避免把 '2017/01' 里的斜杠当成除法、把注释里的 SQL 当真。"""
@@ -297,6 +301,19 @@ def check_sql(question: str, sql: str) -> list[str]:
                     f"加 WHERE {base} IS NOT NULL（或 TRIM({base}) <> ''）再分组"
                 )
                 break
+
+    # 10. 复购率：必须按 customer_unique_id 合并同一用户的多单
+    if (
+        _PURCHASE_Q_RE.search(str(question or ""))
+        and _DIVISION_RE.search(bare)
+        and not _UNIQUE_USER_RE.search(bare)
+    ):
+        issues.append(
+            "复购率要按“用户”算，但 SQL 里没有 customer_unique_id：order_metrics / orders 里的 "
+            "customer_id 一单一号，按它分组会把每个用户都算成只买过一次（复购率 0%）；"
+            "JOIN customers 用 customer_unique_id 合并同一用户的多笔订单，"
+            "再算 复购用户数 / 总用户数"
+        )
 
     return issues
 

@@ -187,6 +187,18 @@ def main():
               "SELECT product_category, ROUND(AVG(score),3) AS s FROM o GROUP BY 1")
     check("平均评分预聚合版通过", check_sql(avg_q, avg_ok) == [], str(check_sql(avg_q, avg_ok)))
 
+    # ---------- J13 复购率：必须按 customer_unique_id 合并用户 ----------
+    j13_q = ("复购率是多少？口径：以 customers 表的 customer_unique_id 作为同一个用户；"
+             "统计全量订单、不限订单状态；同一用户累计下单 ≥2 次算复购。")
+    j13_bad = ("SELECT ROUND(COUNT(DISTINCT customer_id) * 100.0 / "
+               "(SELECT COUNT(*) FROM order_metrics), 2) AS repurchase_rate_pct")
+    iss = check_sql(j13_q, j13_bad)
+    check("J13 拦到按 customer_id 当用户", any("customer_unique_id" in x for x in iss), str(iss))
+    j13_ok = ("WITH u AS (SELECT customer_unique_id AS uid, COUNT(*) AS n FROM orders "
+              "GROUP BY customer_unique_id) SELECT ROUND(SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) "
+              "* 100.0 / COUNT(*), 2) AS repurchase_rate_pct FROM u")
+    check("J13 用户级版通过", check_sql(j13_q, j13_ok) == [], str(check_sql(j13_q, j13_ok)))
+
     # ---------- 空 SQL ----------
     check("空 SQL", check_sql("随便问问", "") != [])
 

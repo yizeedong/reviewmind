@@ -12,6 +12,8 @@ DB_PATH = os.environ.get("REVIEWMIND_DB") or str(Path(__file__).resolve().parent
 EXPOSED_OBJECTS = {
     "order_metrics":       "订单粒度（一行一个订单）。适合 GMV、订单数、支付方式、配送、评分。",
     "order_item_metrics":  "订单商品粒度（一行一个商品明细）。适合类目、商品、卖家、价格、运费。",
+    "customers":           "客户主数据（一行一个 customer_id，即订单里的客户编号）。算“同一用户”的复购时按 customer_unique_id 合并。",
+    "orders":              "订单主表（一行一个订单，含 customer_id 外键）。视图 order_metrics 是它的宽表；只有视图缺字段时才直接查它。",
     #"category_translation":"类目翻译表。用 product_category 关联 product_category_name 得到英文类目名。",
 }
 
@@ -27,6 +29,10 @@ COLUMN_NOTES = {
     ("order_item_metrics", "delivery_days"):      "REAL，所属订单购买到签收的天数",
     ("order_item_metrics", "price"):              "REAL，单件商品价格（不是行金额，乘以数量需自己处理；Olist 每行就是一件）",
     ("order_item_metrics", "freight_value"):      "REAL，该商品行的运费",
+    ("customers", "customer_id"):                 "TEXT，一单一号（订单级），不能当“用户”用",
+    ("customers", "customer_unique_id"):          "TEXT，同一真实用户的唯一标识；同一个人多次下单会重复出现",
+    ("customers", "customer_zip_code_prefix"):    "INTEGER，邮编前缀（敏感字段，不要按它识别个人）",
+    ("orders", "customer_id"):                    "TEXT，关联 customers.customer_id（一单一号，不能当用户）",
 }
 
 def build_schema_text(db_path: str = DB_PATH) -> str:
@@ -35,7 +41,12 @@ def build_schema_text(db_path: str = DB_PATH) -> str:
     cur = conn.cursor()
 
     lines = ["# 可用的数据库对象\n"]
+    # 换库时暴露对象可能不存在（如契约库只有两个视图），跳过而不是崩
+    present = {r[0] for r in cur.execute(
+        "SELECT name FROM sqlite_master WHERE type IN ('table','view')")}
     for name, purpose in EXPOSED_OBJECTS.items():
+        if name not in present:
+            continue
         lines.append(f"## {name}")
         lines.append(f"粒度/用途：{purpose}")
         lines.append("字段：")
@@ -54,6 +65,10 @@ def build_schema_text(db_path: str = DB_PATH) -> str:
     lines.append("- order_metrics 和 order_item_metrics 粒度不同，不要跨粒度直接 sum 支付金额")
     lines.append("- 时间字段是 ISO 格式 TEXT，用 strftime('%Y-%m', order_purchase_timestamp) 之类分组")
     lines.append("- 统计评分时先过滤 review_score IS NOT NULL")
+    if "orders" in present:
+        lines.append("- 默认用两个 *_metrics 视图（口径已预计算）；只有视图缺字段（如复购的用户标识）才去 join orders / customers")
+    if "customers" in present:
+        lines.append("- 算“用户/复购”时用 customers.customer_unique_id 合并同一人；customer_id 一单一号，不能当用户")
     lines.append("- 只允许 SELECT 或 WITH 查询")
 
     conn.close()
