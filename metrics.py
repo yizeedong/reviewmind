@@ -79,6 +79,8 @@ def summary(limit: int = 200) -> dict:
     ok = sum(1 for r in rows if r.get("ok"))
     lat = sorted(int(r.get("latency_ms") or 0) for r in rows)
     ttfb = sorted(int(r.get("first_stage_ms") or 0) for r in rows)
+    # 真首 token：只有流式请求才有这个字段，0 表示"没量到"，不能算进分位数
+    ttft = sorted(int(r.get("first_token_ms") or 0) for r in rows if int(r.get("first_token_ms") or 0) > 0)
     toks = [int(r.get("tokens") or 0) for r in rows]
     rounds = [int(r.get("rounds") or 0) for r in rows]
     return {
@@ -93,6 +95,11 @@ def summary(limit: int = 200) -> dict:
         "first_stage_ms": {
             "p50": _percentile(ttfb, 0.50),
             "p95": _percentile(ttfb, 0.95),
+        },
+        "first_token_ms": {
+            "n": len(ttft),
+            "p50": _percentile(ttft, 0.50),
+            "p95": _percentile(ttft, 0.95),
         },
         "tokens": {"avg": round(sum(toks) / n) if n else 0, "max": max(toks) if toks else 0},
         "rounds": {"avg": round(sum(rounds) / n, 2) if n else 0},

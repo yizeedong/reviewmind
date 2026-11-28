@@ -42,7 +42,13 @@ def fake_trace(question):
 
 
 class FakeAgent:
-    def ask_agent(self, question):
+    def ask_agent(self, question, on_delta=None, on_stage=None):
+        # 模拟流式：先吐两片正文增量（覆盖 SSE token 事件与真首 token 时延），再返回整包
+        if on_stage:
+            on_stage("正在执行 run_sql…")
+        if on_delta:
+            for piece in ("结论：", "1"):
+                on_delta(piece)
         time.sleep(0.03)
         return fake_trace(question)
 
@@ -84,13 +90,29 @@ def main():
     check("payload tokens=200", body["tokens"] == 200, str(body.get("tokens")))
 
     # SSE
-    events = []
+    events, tokens, stages = [], [], []
+    cur = None
     with client.stream("POST", "/api/ask/stream", json={"question": "各州订单数？"}) as resp:
         check("SSE 200", resp.status_code == 200)
         for line in resp.iter_lines():
             if line.startswith("event:"):
-                events.append(line.split(":", 1)[1].strip())
+                cur = line.split(":", 1)[1].strip()
+                events.append(cur)
+            elif line.startswith("data:") and cur == "stage":
+                try:
+                    stages.append(json.loads(line.split(":", 1)[1].strip()).get("text") or "")
+                except Exception:
+                    pass
+            elif line.startswith("data:") and cur == "token":
+                try:
+                    d = json.loads(line.split(":", 1)[1].strip())
+                except Exception:
+                    continue
+                tokens.append(d.get("text") or "")
     check("SSE 含 stage/result/done", events[:1] == ["stage"] and "result" in events and events[-1] == "done", str(events))
+    check("SSE 推了 token 事件", events.count("token") == 2, str(events))
+    check("token 增量按序拼接", "".join(tokens) == "结论：1", str(tokens))
+    check("工具进度被转发为 stage", any("run_sql" in t for t in stages), str(stages))
 
     m = client.get("/api/metrics").json()
     check("指标 n=2", m["n"] == 2, str(m))
@@ -98,6 +120,8 @@ def main():
     check("P95 有值", m["latency_ms"]["p95"] >= 30, str(m))
     check("token 均值=200", m["tokens"]["avg"] == 200, str(m))
     check("first_stage 有记录", m["first_stage_ms"]["p50"] >= 0, str(m))
+    # 只有流式那次能测到首 token；0 不算，所以 n 应为 1
+    check("first_token 有记录且>0", m["first_token_ms"]["n"] == 1 and m["first_token_ms"]["p50"] > 0, str(m.get("first_token_ms")))
 
     # 落盘可读
     lines = [ln for ln in log.read_text(encoding="utf-8").splitlines() if ln.strip()]

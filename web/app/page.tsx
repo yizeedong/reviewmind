@@ -20,6 +20,7 @@ export default function Home() {
   const [status, setStatus] = useState<Status>("idle");
   const [result, setResult] = useState<AskResult | null>(null);
   const [stage, setStage] = useState("");
+  const [draft, setDraft] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
   const [examples, setExamples] = useState<string[]>(FALLBACK_EXAMPLES);
@@ -68,13 +69,20 @@ export default function Home() {
     setQuestion(text);
     setStatus("loading");
     setStage("正在连接后端…");
+    setDraft("");
     setError("");
     setResult(null);
 
     try {
-      const data = await askStream(text, setStage, ctrl.signal);
+      const data = await askStream(
+        text,
+        setStage,
+        ctrl.signal,
+        (piece) => setDraft((prev) => prev + piece),
+      );
       if (ctrl.signal.aborted) return;
       setResult(data);
+      setDraft("");
       setStatus("done");
     } catch (err) {
       if (ctrl.signal.aborted || (err as Error).name === "AbortError") {
@@ -213,11 +221,20 @@ export default function Home() {
                 {elapsed}s
               </span>
             </div>
-            <div className="space-y-2">
-              <div className="h-3 w-2/3 animate-pulse rounded bg-zinc-100" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-zinc-100" />
-            </div>
-            <div className="h-24 animate-pulse rounded-lg bg-zinc-100" />
+            {draft ? (
+              <p className="whitespace-pre-wrap text-sm leading-7 text-zinc-700">
+                {draft}
+                <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-zinc-400 align-middle" />
+              </p>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-zinc-100" />
+                  <div className="h-3 w-1/2 animate-pulse rounded bg-zinc-100" />
+                </div>
+                <div className="h-24 animate-pulse rounded-lg bg-zinc-100" />
+              </>
+            )}
           </section>
         )}
 

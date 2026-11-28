@@ -18,6 +18,7 @@
 """
 import json
 import os
+import queue
 import threading
 import time
 from pathlib import Path
@@ -116,12 +117,16 @@ def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def _record(payload: dict, t0: float, first_stage_ms: int = 0) -> None:
-    """记一行指标：P95/成本看板的数据源，指标失败不影响回答（metrics 内部吞异常）。"""
+def _record(payload: dict, t0: float, first_stage_ms: int = 0, first_token_ms: int = 0) -> None:
+    """记一行指标：P95/成本看板的数据源，指标失败不影响回答（metrics 内部吞异常）。
+
+    first_token_ms 只有流式请求才有值；0 表示没量到，不能当 0ms 算进分位数。
+    """
     metrics.record(
         ok=bool(payload.get("ok")),
         latency_ms=int((time.perf_counter() - t0) * 1000),
         first_stage_ms=int(first_stage_ms),
+        first_token_ms=int(first_token_ms),
         tokens=int(payload.get("tokens") or 0),
         rounds=int(payload.get("rounds") or 0),
         question_len=len(payload.get("question") or ""),
@@ -176,25 +181,39 @@ def ask_stream(body: AskBody, x_access_code: Optional[str] = Header(None, alias=
     def generate():
         box: dict = {}
         t0 = time.time()
+        q: "queue.Queue[tuple]" = queue.Queue()
+
+        def on_delta(piece: str) -> None:
+            # agent 在模型线程里回调，这里只入队，不直接 yield（生成器不能跨线程）
+            q.put(("token", piece))
+
+        def on_stage(text: str) -> None:
+            # 工具轮次的进度（正在查口径/SQL…）：第一条正文要等 SQL 跑完才出
+            q.put(("stage", text))
 
         def work():
             try:
-                box["trace"] = agent.ask_agent(question)
+                box["trace"] = agent.ask_agent(question, on_delta=on_delta, on_stage=on_stage)
             except Exception as e:
                 box["error"] = f"{type(e).__name__}: {e}"
+            finally:
+                q.put(("end", None))
 
         thread = threading.Thread(target=work, daemon=True)
         thread.start()
 
-        # 首字节时延：SSE 第一条事件发出前已经等了多久（当前 agent 不逐 token 流，
-        # 这个数约等于"连接建立 + 进入生成器"，真正的首 token 要等 agent 改成流式）
+        # 首字节时延：SSE 第一条事件发出前已经等了多久
         first_stage_ms = int((time.perf_counter() - t_req) * 1000)
+        first_token_ms = 0
         yield sse("stage", {"text": "正在理解问题、匹配口径…", "elapsed_ms": 0})
-        # agent 目前是一次性返回，这里用"心跳 + 已用时"诚实地告诉用户没卡死；
-        # 想做到逐 token，需要把 agent 循环里的 stream=True 打开（手册第 5 节）。
-        while thread.is_alive():
-            thread.join(timeout=2.0)
-            if thread.is_alive():
+
+        # 正文增量逐条推出（真首 token）；同一时刻没有增量就发心跳，让前端知道没卡死
+        while True:
+            try:
+                kind, piece = q.get(timeout=2.0)
+            except queue.Empty:
+                if not thread.is_alive() and q.empty():
+                    break
                 yield sse(
                     "stage",
                     {
@@ -202,15 +221,25 @@ def ask_stream(body: AskBody, x_access_code: Optional[str] = Header(None, alias=
                         "elapsed_ms": int((time.time() - t0) * 1000),
                     },
                 )
+                continue
+            if kind == "end":
+                break
+            if kind == "stage":
+                yield sse("stage", {"text": piece, "elapsed_ms": int((time.time() - t0) * 1000)})
+                continue
+            if first_token_ms == 0:
+                first_token_ms = int((time.perf_counter() - t_req) * 1000)
+            yield sse("token", {"text": piece, "elapsed_ms": int((time.time() - t0) * 1000)})
 
         if "error" in box:
             payload = {"ok": False, "question": question, "tokens": 0, "rounds": 0}
             yield sse("error", {"message": box["error"]})
         else:
             payload = to_payload(box["trace"])
+            payload["first_token_ms"] = first_token_ms
             yield sse("result", payload)
-        _record(payload, t_req, first_stage_ms=first_stage_ms)
-        yield sse("done", {"elapsed_ms": int((time.time() - t0) * 1000)})
+        _record(payload, t_req, first_stage_ms=first_stage_ms, first_token_ms=first_token_ms)
+        yield sse("done", {"elapsed_ms": int((time.time() - t0) * 1000), "first_token_ms": first_token_ms})
 
     return StreamingResponse(
         generate(),

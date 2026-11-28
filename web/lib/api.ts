@@ -51,12 +51,14 @@ export async function askOnce(
   return (await res.json()) as AskResult;
 }
 
-// 阶段流：后端用 SSE 推 stage → result → done。
+// 阶段流：后端用 SSE 推 stage → token → result → done。
 // 不用 EventSource，因为它只能发 GET，而提问必须 POST。
+// onToken 收到的是模型正文增量（真首 token），前端可以边收边显示。
 export async function askStream(
   question: string,
   onStage: (text: string) => void,
   signal?: AbortSignal,
+  onToken?: (text: string) => void,
 ): Promise<AskResult> {
   const res = await post("/api/ask/stream", question, signal);
   if (!res.body) throw new Error("当前浏览器不支持流式读取");
@@ -76,6 +78,7 @@ export async function askStream(
     if (!data) return;
     const payload = JSON.parse(data) as Record<string, unknown>;
     if (event === "stage") onStage(String(payload.text ?? ""));
+    else if (event === "token") onToken?.(String(payload.text ?? ""));
     else if (event === "result") result = payload as unknown as AskResult;
     else if (event === "error") throw new Error(String(payload.message ?? "后端错误"));
   };

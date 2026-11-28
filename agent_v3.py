@@ -30,6 +30,9 @@ _CALENDAR = os.environ.get("CALENDAR", "1") != "0"
 # 预检索：启动时就把最相关的 2 条口径摆进提示词，省掉一轮「先查口径」的模型调用。
 # 实验结论（A1/B1 省一轮、B4/C1 反而多问一遍，token 方差大）→ 默认关，留作 A/B 开关。
 _PREFLIGHT = os.environ.get("PREFLIGHT", "0") != "0"
+# 温度：默认沿用 0.1。实测降到 0 盲测漂移没减少（11/15、漂移 6 题、token 7,946 反升），
+# 说明漂移来自服务端非确定性而非采样；想复现该实验用 REVIEWMIND_TEMP=0。
+_TEMP = float(os.environ.get("REVIEWMIND_TEMP", "0.1"))
 
 # ---------- 口径知识库：v3 把它从代码搬到文件，用检索取 ----------
 # 环境变量 GLOSSARY 可切换：glossary.json（17 条，含 test 来源）或 glossary_lean.json（11 条，无泄漏）
@@ -363,6 +366,86 @@ def _exec_tool(name, args, state):
     except Exception as e:  # 工具内部崩了也要能继续
         return f"工具执行失败：{e}"
 
+class _Msg:
+    """把流式累加结果包成 chat.completion 的形状，调用方循环不用区分流式/非流式。"""
+
+    def __init__(self, content, tool_calls):
+        self.content = content
+        self.tool_calls = tool_calls
+
+
+class _Resp:
+    def __init__(self, message, usage):
+        self.choices = [type("_Choice", (), {"message": message})()]
+        self.usage = usage
+
+
+class _TC:
+    def __init__(self, id_, name, arguments):
+        self.id = id_
+        self.type = "function"
+        self.function = type("_Fn", (), {"name": name, "arguments": arguments})()
+
+
+def _call_model(client, messages, tools, temperature, on_delta=None):
+    """一次模型调用。给了 on_delta 就走流式：正文增量边收边回调，工具调用按 index 拼回完整 JSON。
+
+    流式只改变"怎么收"，不改变"收完之后长什么样"——返回值和
+    chat.completions.create 同形（.choices[0].message / .usage），所以上层循环零改动。
+    没给 on_delta 时保持原来的非流式调用（评测路径，token 统计口径不变）。
+    """
+    if on_delta is None:
+        return client.chat.completions.create(
+            model=MODEL, messages=messages, tools=tools, temperature=temperature
+        )
+
+    kwargs = dict(
+        model=MODEL, messages=messages, tools=tools,
+        temperature=temperature, stream=True, stream_options={"include_usage": True},
+    )
+    try:
+        stream = client.chat.completions.create(**kwargs)
+    except TypeError:  # 老版本 SDK / 网关不认 stream_options
+        kwargs.pop("stream_options", None)
+        stream = client.chat.completions.create(**kwargs)
+
+    content_parts = []
+    slots = {}
+    usage = None
+    for chunk in stream:
+        u = getattr(chunk, "usage", None)
+        if u is not None:
+            usage = u
+        for ch in getattr(chunk, "choices", None) or []:
+            delta = getattr(ch, "delta", None)
+            if delta is None:
+                continue
+            piece = getattr(delta, "content", None)
+            if piece:
+                content_parts.append(piece)
+                try:
+                    on_delta(piece)          # 首个正文增量就是用户看到的"首 token"
+                except Exception:
+                    pass                     # 推送失败不许打断生成
+            for tc in getattr(delta, "tool_calls", None) or []:
+                idx = getattr(tc, "index", 0) or 0
+                slot = slots.setdefault(idx, {"id": "", "name": "", "arguments": ""})
+                if getattr(tc, "id", None):
+                    slot["id"] = tc.id
+                fn = getattr(tc, "function", None)
+                if fn is not None:
+                    if getattr(fn, "name", None):
+                        slot["name"] += fn.name
+                    if getattr(fn, "arguments", None):
+                        slot["arguments"] += fn.arguments
+
+    calls = [
+        _TC(s["id"] or f"call_{i}", s["name"], s["arguments"] or "{}")
+        for i, s in sorted(slots.items())
+    ]
+    return _Resp(_Msg("".join(content_parts), calls or None), usage)
+
+
 def build_system_prompt(question):
     """固定规则 + 预检索口径 + 常驻数据日历；命中时间对比时再追加详细预检（三者不互相顶替）。"""
     parts = [SYSTEM_PROMPT_V2]
@@ -387,8 +470,20 @@ def build_system_prompt(question):
             parts.append(extra)
     return "\n\n".join(p for p in parts if p)
 
-def ask_agent(question, history=None):
+def _safe_cb(cb, text):
+    """进度/增量回调：推不动也不能打断生成。"""
+    if cb is None:
+        return
+    try:
+        cb(text)
+    except Exception:
+        pass
+
+
+def _ask_once(question, on_delta=None, on_stage=None):
+    """跑一遍完整的多轮工具循环，返回一条 trace。"""
     t0 = time.time()
+    _safe_cb(on_stage, "正在理解问题、匹配口径…")
     trace = {
         "question": question,
         "model": MODEL,
@@ -424,12 +519,7 @@ def ask_agent(question, history=None):
     try:
         for turn in range(1, MAX_ROUNDS + 1):
             trace["rounds"] = turn
-            resp = client.chat.completions.create(
-                model=MODEL,
-                messages=messages,
-                tools=TOOLS_V2,
-                temperature=0.1,
-            )
+            resp = _call_model(client, messages, TOOLS_V2, _TEMP, on_delta)
             trace["usage"][f"call{turn}"] = _usage(resp)
             msg = resp.choices[0].message
             calls = getattr(msg, "tool_calls", None) or []
@@ -460,6 +550,7 @@ def ask_agent(question, history=None):
                     args = json.loads(tc.function.arguments or "{}")
                 except Exception:
                     args = {}
+                _safe_cb(on_stage, f"正在执行 {name}…")
                 out = _exec_tool(name, args, state)
                 trace["tool_calls"].append({
                     "name": name,
@@ -499,3 +590,77 @@ def ask_agent(question, history=None):
 
     trace["latency_ms"] = int((time.time() - t0) * 1000)
     return trace
+
+
+# ---------- 自一致性投票（治漂移） ----------
+# 背景：温度降到 0 之后盲测漂移没有减少（gen-temp0-r11 仍 6 题漂移），说明漂移来自
+# 模型服务端的非确定性（batch/MoE 路由），不是采样温度能压住的。唯一有效的工程手段
+# 是"多跑一次、按结果多数投票"：多花 1 次调用，换同一题多次作答一致。
+_VOTE = max(1, int(os.environ.get("REVIEWMIND_VOTE", "1")))
+
+
+def _vote_key(trace):
+    """两次作答"算同一个结果"的判据：先看结果表，再看结论正文。
+
+    只比数值会比错（浮点尾数、行序），所以结果表先规范化成 (列名, 行签名)；
+    没有结果表（澄清/缺字段/报错）时退回比结论文本的前 120 字。
+    """
+    cols = trace.get("result_columns") or []
+    rows = trace.get("result_rows") or []
+    if cols or rows:
+        try:
+            rows_sig = tuple(tuple(r) for r in rows[:200])
+        except Exception:
+            rows_sig = tuple(str(r) for r in rows[:200])
+        return ("table", tuple(cols), rows_sig)
+    text = (trace.get("conclusion") or "").strip().replace(" ", "")[:120]
+    return ("text", text)
+
+
+def _pick(traces):
+    """从 N 条 trace 里挑出多数一致的那条；全不一致时挑错误最少、轮次最少的一条。"""
+    if len(traces) == 1:
+        return traces[0]
+    groups = {}
+    for t in traces:
+        groups.setdefault(_vote_key(t), []).append(t)
+    best_key, best = max(groups.items(), key=lambda kv: len(kv[1]))
+    picked = best[0]
+    if len(best) == 1:
+        picked = sorted(
+            traces,
+            key=lambda t: (t.get("error") is not None, t.get("rounds") or 0),
+        )[0]
+    picked["votes"] = len(traces)
+    picked["vote_agree"] = len(best)
+    # 投票的 token 也要算进成本，否则成本看板会漏掉多跑的那几次
+    merged = {}
+    for i, t in enumerate(traces):
+        for k, v in (t.get("usage") or {}).items():
+            merged[f"vote{i + 1}_{k}"] = v
+    picked["usage"] = merged
+    return picked
+
+
+def ask_agent(question, history=None, on_delta=None, on_stage=None):
+    """跑一轮问数（可选自一致性投票）。
+
+    on_delta：正文增量回调（Web 端推首 token），只有第一遍会推。
+    on_stage：阶段文案回调（如"正在执行 run_sql…"）——工具轮次里用户先看到的反馈，
+              没有它的话，模型不写前言时用户要等到最后一轮才有字。
+    REVIEWMIND_VOTE=N：跑 N 遍取多数（默认 1=不投票）。多跑的那几遍不推流，
+              最后按 _pick 的规则合并成一条 trace。
+    """
+    traces = []
+    for i in range(_VOTE):
+        if i:
+            _safe_cb(on_stage, f"第一次结果可能不稳定，正在复核（第 {i + 1} 遍）…")
+        t = _ask_once(
+            question,
+            on_delta=on_delta if i == 0 else None,
+            on_stage=on_stage if i == 0 else None,
+        )
+        traces.append(t)
+        if t.get("error") == "no_client":
+            break
+    return _pick(traces)
