@@ -150,8 +150,12 @@ def examples():
 
 
 @app.get("/api/metrics")
-def get_metrics(limit: int = 200):
-    """最近 N 次请求的 P50/P95/均值。看板与验收（首 token <2s、P95 <8s）都读这里。"""
+def get_metrics(limit: int = 200, x_access_code: Optional[str] = Header(None, alias="X-Access-Code")):
+    """最近 N 次请求的 P50/P95/均值。看板与验收（首 token <2s、P95 <8s）都读这里。
+
+    设了 ACCESS_CODE 时这个接口也要校验：指标不含问题原文，但容量信息同样不该对公网敞开。
+    """
+    check_code(x_access_code)
     return metrics.summary(limit=max(1, min(int(limit), 5000)))
 
 

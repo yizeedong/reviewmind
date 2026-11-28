@@ -127,6 +127,16 @@ def main():
     lines = [ln for ln in log.read_text(encoding="utf-8").splitlines() if ln.strip()]
     check("指标落盘 2 行", len(lines) == 2, str(len(lines)))
 
+    # 鉴权：设了口令后 /api/metrics 也必须带 X-Access-Code
+    from fastapi import HTTPException
+
+    web_api.ACCESS_CODE = "s3cret"
+    r_deny = client.get("/api/metrics")
+    check("/api/metrics 无口令 401", r_deny.status_code == 401, str(r_deny.status_code))
+    r_ok = client.get("/api/metrics", headers={"X-Access-Code": "s3cret"})
+    check("/api/metrics 带口令 200", r_ok.status_code == 200, str(r_ok.status_code))
+    web_api.ACCESS_CODE = ""
+
     if FAILED:
         print(f"\nFAILED {len(FAILED)}: {FAILED}")
         return 1
