@@ -73,6 +73,10 @@ _DATE_CMP_RE = re.compile(
 )
 _DATE_WRAP_RE = re.compile(r"(?:date|datetime|julianday)\s*\(\s*$", re.I)
 
+# 题面已经写明"按时间戳/时刻算"时，日期列的原始比较就是对的，不该拦
+# （J2 真值口径是 delivery_delay_days ≤ 0，即时间戳比较；date() 截断反而是另一套口径）
+_TS_Q_RE = re.compile(r"时间戳|时刻|时分秒|delivery_delay_days", re.I)
+
 # C. 粒度：同时用到订单视图与商品明细视图，又做平均/占比（行级加权 ≠ 订单级）
 _GRAIN_MIX_RE = re.compile(r"order_metrics", re.I)
 _GRAIN_ITEM_RE = re.compile(r"order_item_metrics", re.I)
@@ -141,7 +145,8 @@ def check_sql(question: str, sql: str) -> list[str]:
     3. 只读：出现写操作关键字直接拦（双保险，run_sql 也会拦）；
     4. 派生列落表：题面要占比/比率、环比/涨跌、分组内取首 → SQL 必须出现
        除法列 / LAG·LEAD / ROW_NUMBER·RANK，不能只给明细靠结论口算；
-    5. 日期语义：两个 *_date 列直接字符串比较 → 要求 date() 包裹或改用 delivery_delay_days；
+    5. 日期语义：两个 *_date 列直接字符串比较 → 题面说"日期"就要求 date() 包裹，
+       题面明说"时间戳/时刻/时间"就放行（J2 真值是时间戳口径）；
     6. 粒度声明：同时用订单视图和明细视图做平均/占比且没声明粒度 → 拦下要求去重/声明；
     7. 订单数：明细视图上 COUNT(*) 且没 COUNT(DISTINCT order_id) → 数的是件数；
     8. 平均评分：明细行上直接 AVG(review_score) 且没按 order_id 预聚合 → 按件数加权。
@@ -216,18 +221,19 @@ def check_sql(question: str, sql: str) -> list[str]:
             "用 ROW_NUMBER() OVER (PARTITION BY <分组列> ORDER BY <指标> DESC) 取 rn=1"
         )
 
-    # 5. 日期语义：两个 *_date 列直接比较，必须先用 date() 截断
-    for m in _DATE_CMP_RE.finditer(bare):
-        prefix = bare[max(0, m.start() - 16):m.start()]
-        if _DATE_WRAP_RE.search(prefix):
-            continue
-        issues.append(
-            f"日期列不能直接按字符串比较（{m.group(1)} {m.group(2)} {m.group(3)}）："
-            "预计签收日期是当天 00:00，实际当天下午签收会被误判迟到；"
-            f"改成 date({m.group(1)}) {m.group(2)} date({m.group(3)})，"
-            "或直接用视图里的 delivery_delay_days"
-        )
-        break
+    # 5. 日期语义：两个 *_date 列直接比较 → 先按题面确认是"日期"口径还是"时间戳"口径
+    if not _TS_Q_RE.search(str(question or "")):
+        for m in _DATE_CMP_RE.finditer(bare):
+            prefix = bare[max(0, m.start() - 16):m.start()]
+            if _DATE_WRAP_RE.search(prefix):
+                continue
+            issues.append(
+                f"日期列不能直接按字符串比较（{m.group(1)} {m.group(2)} {m.group(3)}）："
+                "题面说的是“日期不晚于”时，预计签收日期是当天 00:00，实际当天下午签收会被误判迟到；"
+                f"改成 date({m.group(1)}) {m.group(2)} date({m.group(3)})，"
+                "或直接用视图里的 delivery_delay_days（时间戳口径）"
+            )
+            break
 
     # 6. 粒度：两个视图混用 + 平均/占比 → 必须显式去重或声明粒度
     if (

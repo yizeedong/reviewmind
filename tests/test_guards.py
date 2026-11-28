@@ -109,6 +109,21 @@ def main():
              "FROM order_metrics WHERE order_status='delivered' GROUP BY 1")
     check("J2 date() 版通过", check_sql(j2_q, j2_ok) == [], str(check_sql(j2_q, j2_ok)))
 
+    # ---------- J2（2026-11-28 改题面后）：题面已写明时间戳口径 → 原样比较就该放行 ----------
+    j2_ts_q = ("2017 年每个月的准时交付率是多少？准时按时间戳口径判定：实际签收时间戳"
+               "不晚于预计签收时间戳（预计签收日期都记在当天 00:00，所以当天签收算迟到），"
+               "即视图里 delivery_delay_days ≤ 0。")
+    j2_ts_raw = ("SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, "
+                 "ROUND(SUM(CASE WHEN order_delivered_customer_date <= order_estimated_delivery_date "
+                 "THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS on_time_pct FROM order_metrics "
+                 "WHERE order_status='delivered' AND delivery_delay_days IS NOT NULL GROUP BY 1")
+    check("J2 时间戳口径：原样比较放行", check_sql(j2_ts_q, j2_ts_raw) == [], str(check_sql(j2_ts_q, j2_ts_raw)))
+    j2_ts_view = ("SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, "
+                  "ROUND(SUM(CASE WHEN delivery_delay_days <= 0 THEN 1 ELSE 0 END) * 100.0 "
+                  "/ COUNT(*), 2) AS on_time_pct FROM order_metrics WHERE order_status='delivered' "
+                  "AND delivery_delay_days IS NOT NULL GROUP BY 1")
+    check("J2 时间戳口径：delivery_delay_days 版通过", check_sql(j2_ts_q, j2_ts_view) == [], str(check_sql(j2_ts_q, j2_ts_view)))
+
     # ---------- J6：分组取首，明细 SQL 该被拦，ROW_NUMBER 该过 ----------
     j6_q = "2017 年和 2018 年，各自订单量最高的月份是哪个月？分别是多少单？"
     j6_bad = ("SELECT strftime('%Y', order_purchase_timestamp) AS yr, "
