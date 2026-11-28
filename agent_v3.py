@@ -330,6 +330,70 @@ if _M2_MERGE and _M2_PROMPT:
     )
 
 
+# ---------- M3：单次规划 + 预生成上下文（M3_LEAN=1，且 M2_PROMPT=lean；默认关闭） ----------
+# 动机（docs/M2_执行记录.md §8）：v3 每轮重带「系统提示 + 4 个工具 + 全部历史」，
+# 2.85 轮 → 7,567 token；v1 单次规划同样 32/33，只要 2,876。M2 三个杠杆已把首轮
+# 固定成本压到 1,010，剩余缺口是架构性的。M3 把「精简 schema + top-k 口径」在首枪前
+# 一次性放进系统提示，工具只留 run_sql / ask_clarification，结构回到两次调用。
+# 与已有的 PREFLIGHT 开关区别：PREFLIGHT 塞的是完整 SCHEMA_TEXT（2,231 字符），
+# 这里用压缩卡（约 1,000 字符），且强制结果摘要模式。
+_M3 = os.environ.get("M3_LEAN", "0") == "1"
+
+_M3_SCHEMA_OLIST = """## 库结构（SQLite）
+order_metrics（订单粒度，一单一行）: order_id, order_status, order_purchase_timestamp(ISO文本), payment_value(总支付额), payment_type, review_score(1~5,未评价NULL), delivery_days(签收天数), delivery_delay_days(实际-预计,正=延迟), customer_city, customer_state
+order_item_metrics（明细粒度，一件商品一行）: order_id, order_item_id, product_id, seller_id, price(单价), freight_value(运费), product_category(未分类NULL), order_status, order_purchase_timestamp, review_score, delivery_days
+customers（customer_id 一单一号；按人去重必须用 customer_unique_id）: customer_id, customer_unique_id, customer_city, customer_state
+orders: order_id, customer_id, order_status, order_purchase_timestamp, order_delivered_customer_date, order_estimated_delivery_date
+约束：订单数=COUNT(DISTINCT order_id)；评分统计先滤 review_score IS NOT NULL；默认用 *_metrics 视图，缺字段才 join orders/customers；只允许 SELECT/WITH"""
+
+_M3_TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "run_sql",
+            "description": _RUN_SQL_DESC,
+            "parameters": {
+                "type": "object",
+                "properties": {"sql": {"type": "string", "description": "要执行的 SELECT 或 WITH 语句"}},
+                "required": ["sql"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "ask_clarification",
+            "description": "题目确实没法直接答（口径歧义大、维度不存在、时间范围不明）时，向用户提出具体问题。调用后本轮结束。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "question_to_user": {"type": "string", "description": "要问用户的具体问题，说明每个选项会怎么算"},
+                    "reason": {"type": "string", "description": "为什么必须澄清，一句话"},
+                },
+                "required": ["question_to_user", "reason"],
+            },
+        },
+    },
+]
+
+if _M3:
+    import agent_core as _acore
+
+    TOOLS_V2 = _M3_TOOLS
+    MAX_ROUNDS = 3
+    _acore._M2_RESULT = True          # 结果摘要模式：前 20 行 + 单元格截断
+    _acore._RESULT_ROWS = 20
+    # 两种提示词变体（v34 / lean）都要把"先 list_tables / 先 lookup_caliber"换掉，
+    # 否则模型会去调一个根本没提供的工具。
+    SYSTEM_PROMPT_V2 = SYSTEM_PROMPT_V2.replace(
+        "- 字段不确定先 list_tables；金额/订单数/客单价/评分/配送/类目/时间范围先 lookup_caliber",
+        "- 库结构与本题相关口径已直接给在下面，不要再探索，直接写 SQL",
+    ).replace(
+        "- 不确定字段名 → 先 list_tables\n- 涉及金额、延迟、评分、趋势、数据范围、客单价 → 先 lookup_caliber 检索口径，不要凭印象写 SQL",
+        "- 库结构与本题相关口径已直接给在下面，直接据此写 SQL，不要再调用探索工具",
+    )
+
+
 def _usage(resp):
     u = getattr(resp, "usage", None)
     if u is None:
@@ -466,6 +530,24 @@ def _call_model(client, messages, tools, temperature, on_delta=None):
 
 def build_system_prompt(question):
     """固定规则 + 预检索口径 + 常驻数据日历；命中时间对比时再追加详细预检（三者不互相顶替）。"""
+    if _M3:
+        parts = [SYSTEM_PROMPT_V2]
+        parts.append(_M3_SCHEMA_OLIST if SCHEMA_SRC != "card" else SCHEMA_TEXT)
+        hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)
+        if hits:
+            block = "\n\n".join(
+                f"【{item['metric']}】规则：{item['rule']}\n坑：{item['pitfall']}"
+                for item, _ in hits
+            )
+            parts.append("## 与本题相关的口径（已检索，直接据此写 SQL）\n" + block)
+        if _CALENDAR and SCHEMA_SRC == "olist":
+            parts.append(calendar_block())
+        if _PRECHECK and SCHEMA_SRC == "olist":
+            extra = precheck(question)
+            if extra:
+                parts.append(extra)
+        return "\n\n".join(p for p in parts if p)
+
     parts = [SYSTEM_PROMPT_V2]
     if _PREFLIGHT:
         hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)   # 离线检索，不花 token
