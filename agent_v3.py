@@ -48,7 +48,9 @@ _GLOSSARY = load_glossary(str(_GLOSSARY_PATH))
 _IDF = build_idf(_GLOSSARY)
 
 # ---------- pack v2：PACK_DIR 指向 pack/olist 时，口径/证据/置信改由包提供 ----------
-# 默认不设，行为与旧版一致；包校验不过或 schema 漂移只报警，不静默改口径。
+# 默认不设，行为与旧版一致（33 题 A/B：带证据渲染 median +766 token/题、C1 退化，
+# 见 docs/P1_pack_v2.md 第十三节）；包校验不过或 schema 漂移只报警，不静默改口径。
+# 口径唯一真源仍是包：semantic/glossary.json 由 scripts/sync_glossary.py 生成，测试锁同步。
 _PACK_DIR = os.environ.get("PACK_DIR", "").strip()
 _PACK = None
 _pack_render = None

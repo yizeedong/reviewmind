@@ -233,6 +233,26 @@ def normalize_glossary(items: list[dict], *, version: str = PACK_VERSION) -> lis
     return out
 
 
+# v1 的六个字段；v2 多出来的 evidence/confidence/version 不进旧文件。
+V1_FIELDS = ("id", "metric", "rule", "pitfall", "aliases", "source")
+
+
+def to_v1(items: list[dict]) -> list[dict]:
+    """把 v2 口径投影回 v1 六字段。
+
+    v1 文件（semantic/glossary.json）不再是人写的第二份真源，而是从包生成的下游产物：
+    `scripts/sync_glossary.py` 用它写文件，`tests/test_pack.py` 用它查漂移。
+    投影是有损的（evidence/confidence/version 丢弃），所以只能 v2 → v1，不能反推。
+
+    已经漂过一次：delay_rate 旧文件写「分母 96,470」，包里改成有签收时间的 96,476。
+    """
+    out = []
+    for raw in items:
+        it = normalize_glossary_item(raw)
+        out.append({k: it[k] for k in V1_FIELDS})
+    return out
+
+
 # ---------------------------------------------------------------------------
 # 渲染（提示词里看到的那几行）
 # ---------------------------------------------------------------------------

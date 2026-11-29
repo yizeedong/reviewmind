@@ -228,3 +228,40 @@ PACK_DIR=pack/olist python -c "import agent_v3"
 
 Windows 下用 `D:/Tools/miniconda3/envs/dsh-agent/python.exe` 并加
 `PYTHONIOENCODING=utf-8`（控制台 cp936 打印中文会炸）。
+
+## 十三、口径单源化（2026-11-29 晚）
+
+**问题**：口径曾经有两份手写真源——`semantic/glossary.json`（v1，Agent 默认读）和
+`pack/olist/glossary.json`（v2，pack 的资产）。两份已经漂了：delay_rate 的 v1 还写
+「分母 96,470」，包里已改成「有签收时间的 96,476（已签收 96,478，2 单缺时间）」。
+改一份不改另一份，Agent 就会用旧口径答题，而且没有任何报错。
+
+**做法**（pack 为唯一真源，v1 降级为产物）：
+
+| 件 | 作用 |
+|---|---|
+| `semantic/pack.py` `to_v1()` | v2 → v1 六字段投影（有损：丢 evidence/confidence/version，只做单向） |
+| `scripts/sync_glossary.py` | 由包生成 `semantic/glossary.json` + `glossary_lean.json` + `glossary_common.json`；`--check` 只校验不写，退出码 1 表示漂 |
+| `tests/test_pack.py` | 新增「v1 与包同步」检查：手改任一文件，单测立刻红 |
+| `agent_v3.py` | 默认仍读 v1（`GLOSSARY` 未设时），`PACK_DIR` 仍是显式开关 |
+
+**为什么不默认走 pack**：做了 33 题 A/B（`v4-pack-r1` vs 基线 `v4-ts-r13`）：
+
+| 臂 | 通过 | 平均 token | 验收集 |
+|---|---|---|---|
+| 基线（v1 两行式渲染） | 32/33（97.0%） | 6,387 | 12/13 |
+| 默认走 pack（带「依据：」行） | 31/33（93.9%） | 7,159（+12.1%） | 11/13 |
+
+逐题看：中位每题 +766 token（证据行每一轮都随历史重发），C1 从过到不过（+4,926 token，
+模型因多出的证据改了路径）；口径合规仍 20/20。单次运行、temp=0.1，C1 的回退可能沾一点
+采样噪声，但 +766 的中位成本是系统性的。**证据行没有换来正确性，只换来成本**，所以默认
+不渲染证据。包仍然值钱：它是真源、有哈希与漂移告警，`PACK_DIR=pack/olist` 时能把证据与
+置信带进提示词，留给演示/审计场景。
+
+**复现**：
+
+```bash
+python scripts/sync_glossary.py            # 改完包重生成 v1
+python scripts/sync_glossary.py --check    # 查漂移（CI 用）
+python tests/test_pack.py                  # 27 项
+```

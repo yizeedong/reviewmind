@@ -29,6 +29,7 @@ from semantic.pack import (  # noqa: E402
     schema_digest,
     check_schema_drift,
     normalize_glossary_item,
+    to_v1,
 )
 
 FAILED = []
@@ -111,6 +112,11 @@ def main():
           str(len(pack.join_graph.get("edges") or [])))
     check("题集 94 道", pack.suite.get("count") == 94, str(pack.suite.get("count")))
     check("dev 54 道", pack.suite["splits"]["dev"]["count"] == 54)
+
+    # 单源化：v1 只是包的投影，手改任一文件都会在这里被抓到
+    v1 = json.loads((ROOT / "semantic" / "glossary.json").read_text(encoding="utf-8"))
+    check("v1 与包同步（不一致就跑 scripts/sync_glossary.py）", v1 == to_v1(pack.glossary),
+          "两份口径已漂")
 
     with tempfile.TemporaryDirectory() as tmp:
         dst = Path(tmp) / "olist"
