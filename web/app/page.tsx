@@ -8,9 +8,9 @@ import type { AskResult } from "@/lib/types";
 const FALLBACK_EXAMPLES = [
   "2017 年每月 GMV 是多少？",
   "收入最高的 10 个商品类目？",
-  "各支付方式的订单数和平均客单价？",
-  "配送延迟最严重的 10 个州？",
   "1 星订单的订单状态分布？",
+  "2017 年每个月的订单数是多少？",
+  "各州的客户数是多少？",
 ];
 
 type Status = "idle" | "loading" | "done" | "error";
