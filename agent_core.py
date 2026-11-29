@@ -55,11 +55,14 @@ def get_client():
 # v4-L1：设了 REVIEWMIND_CARD 就用接入层产出的画像卡，不再硬编码 Olist；
 # 不设时行为与 v3.4 完全一致。
 _CARD = None
+# 对外的画像卡对象（卡片域的表级检索要在 agent_v3 里按卡建索引）
+CARD = None
 _CARD_FILE = os.environ.get("REVIEWMIND_CARD")
 if _CARD_FILE:
     from dbaccess.bind import load_card, card_schema_text, card_meta
 
     _CARD = load_card(_CARD_FILE)
+    CARD = _CARD          # 供 agent_v3 按卡建表级检索索引（不碰数据库）
     SCHEMA_TEXT = card_schema_text(_CARD)
     CARD_META = card_meta(_CARD)
     SCHEMA_SRC = "card"

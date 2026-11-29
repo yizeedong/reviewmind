@@ -163,6 +163,7 @@
 
 **卡片域未接**：`EXPOSED_OBJECTS` 是 Olist 写死的 4 个对象，卡片域的 schema 来自画像卡，
 表名对不上，误用会注入错表；`agent_v3` 里已显式在 `SCHEMA_SRC == "card"` 时关闭并打印提示。
+（2026-11-29 已补上，见第十二节。）
 
 **新增单测**：`tests/test_schema_inject.py`（13 项，离线）覆盖 `build_schema_text(tables=...)`
 的过滤/大小写/未知表、默认调用与旧行为逐字一致、`TABLE_TOPK=0/5` 两态的接线与回退。
@@ -235,7 +236,47 @@ python scripts/eval_column_recall.py       # 裸检索 + 两种预算口径，�
 python tests/test_column_index.py          # 列级检索离线单测
 ```
 
-## 十二、复现
+## 十二、卡片域选表（L1 画像卡接进检索，2026-11-29）
+
+第十/十一节留的尾巴：卡片域（`REVIEWMIND_CARD`，任意后端）在 `TABLE_TOPK>0` 时被显式关闭，
+原因是 `EXPOSED_OBJECTS` 写死 Olist 的 4 个对象。卡片域本来就没有白名单——
+**画像卡自己的表清单就是白名单**。这一节把它接上。
+
+**做法**（不连数据库，PG/MySQL 同样可用）：
+
+- `semantic/table_index.py::cards_from_schema_card(card)`：画像卡 → 表卡
+  （`purpose` 取表注释、列的 `comment` 进 `note`），结构与 sqlite 的 `load_cards` 一致。
+- `build_index_from_card(card)`：复用 `_index_from_cards`（与 `build_index(db_path)` 共用
+  IDF/字段 token/外键补表逻辑），domain 取 `card.source.name`。
+- `agent_v3.schema_text_for` 卡片分支：`retrieve_tables` → 按 `CARD_META["tables"]` 过滤 →
+  `dbaccess.prompt.render_schema_text(CARD, tables=names)`（用卡片自带、已压到 ≤40 行的表格文本渲染）；
+  无命中或渲染为空时退回全量 `SCHEMA_TEXT`。
+- **列级裁剪在卡片域不适用**（画像卡没有「库里的全部列」可裁），`COLUMN_PER_TABLE>0` 时打印一行提示后按整表注入。
+
+**实测（jaffle 第二域画像卡，6 表；全量 schema 4,818 字符）**：
+
+| 问题 | 注入的表 | 字符 |
+|---|---|---|
+| 每个门店的销售额是多少？ | customers, orders, stores, supplies | 3,748 |
+| 各商品类目的销量 | order_items, orders, products, supplies | 3,042 |
+| 客户都来自哪些城市 | customers, orders, stores | 2,861 |
+| 复购率怎么算 | 6 张全命中（无裁剪） | 4,818 |
+
+- 注入文本里没有 `order_metrics` / `order_item_metrics`（首域对象不会泄漏进卡片域）。
+- `TABLE_TOPK=0` 时与改前逐字一致（`schema_text_for` 直接返回卡片全量）。
+
+**边界**：jaffle 的画像卡表注释为空，`purpose` 全空，检索只能靠表名+列名，
+所以「门店销售额」这类题会把 `customers`/`supplies` 一起带进来，精度弱于首域（首域有手写表注释）。
+卡片域的 R@1 尚未建金标（没有对应题集），这里只验证接线正确与不泄漏，不宣称召回率。
+换真实企业库时，画像卡的表注释质量直接决定选表质量——这也是 P1 pack v2 该补的。
+
+**开关**：仍由 `TABLE_TOPK` 控制（默认 0=关）；卡片域不需要新开环境变量。
+
+**新增单测**：`tests/test_schema_inject.py` 扩到 35 项，新增卡域用例：
+`cards_from_schema_card` 的 purpose/列注释映射、`build_index_from_card` 的 domain/表卡、
+卡域 `TABLE_TOPK=0/5` 两态、子集且只含卡片表、不混入首域对象、列级开关被忽略、空问题回退。
+
+## 十三、复现
 
 ```bash
 python scripts/build_table_gold.py                                    # 重建 54 题金标（改题集或 reference_sql 才需要）

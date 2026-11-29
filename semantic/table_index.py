@@ -266,9 +266,52 @@ def link_map(cards: list[dict]) -> dict[str, set[str]]:
     return links
 
 
+def cards_from_schema_card(card: dict) -> list[dict]:
+    """L1 画像卡（schema_card.json）→ 表卡，结构同 load_cards，不依赖数据库连接。
+
+    卡片域（PG/MySQL 等非 sqlite 后端）只能从这里建索引：画像卡里已经有
+    表名、注释、列名与列注释，正好是检索单元需要的字段。
+    """
+    cards: list[dict] = []
+    for t in card.get("tables", []) or []:
+        name = t.get("name")
+        if not name:
+            continue
+        columns = []
+        for c in t.get("columns", []) or []:
+            if not c.get("name"):
+                continue
+            columns.append({
+                "name": c["name"],
+                "type": c.get("type") or "",
+                "note": (c.get("comment") or "").strip(),
+            })
+        cards.append({
+            "name": name,
+            "kind": t.get("kind") or "table",
+            "purpose": (t.get("comment") or "").strip(),
+            "columns": columns,
+        })
+    return cards
+
+
 def build_index(db_path: str | Path) -> dict:
     """建索引：表卡 + 字段 token + IDF。返回可直接传给 retrieve_tables 的 dict。"""
     cards = load_cards(db_path)
+    return _index_from_cards(cards, domain_of(db_path))
+
+
+def build_index_from_card(card: dict, domain: str | None = None) -> dict:
+    """用 L1 画像卡建索引，供卡片域（任意后端）做表级检索。"""
+    cards = cards_from_schema_card(card)
+    if domain is None:
+        src = card.get("source", {}) or {}
+        domain = (src.get("name") or "card").lower()
+    return _index_from_cards(cards, domain)
+
+
+def _index_from_cards(cards: list[dict], domain: str) -> dict:
+    """表卡 → {domain, cards, fields, idf, links}，sqlite 与卡片域共用。"""
     fields = [_field_tokens(c) for c in cards]
 
     total = len(cards)
@@ -282,7 +325,7 @@ def build_index(db_path: str | Path) -> dict:
 
     import math
     idf = {t: math.log(1 + total / c) for t, c in df.items()}
-    return {"domain": domain_of(db_path), "cards": cards, "fields": fields,
+    return {"domain": domain, "cards": cards, "fields": fields,
             "idf": idf, "links": link_map(cards)}
 
 

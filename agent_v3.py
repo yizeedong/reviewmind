@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_core import MODEL, get_client, run_sql, SCHEMA_TEXT, _sanitize_conclusion
-from agent_core import CARD_META, SCHEMA_SRC
+from agent_core import CARD, CARD_META, SCHEMA_SRC
 from semantic.retrieve import build_idf, load_glossary, retrieve
 from semantic.table_index import build_index, retrieve_tables   # P1 表级检索
 from semantic.guards import check_sql, describe as describe_guard   # SQL 硬约束自检（确定性）
@@ -77,22 +77,45 @@ _TBL_IDX = None
 _COL_IDX = None
 if _TABLE_TOPK > 0:
     try:
-        from schema_utils import DB_PATH as _DB_PATH
-        from semantic.table_index import build_index
+        if SCHEMA_SRC == "card":
+            # 卡片域：索引直接从画像卡建，不碰数据库（PG/MySQL 也能用）
+            from semantic.table_index import build_index_from_card
 
-        _TBL_IDX = build_index(_DB_PATH)
+            _TBL_IDX = build_index_from_card(CARD)
+        else:
+            from schema_utils import DB_PATH as _DB_PATH
+            from semantic.table_index import build_index
+
+            _TBL_IDX = build_index(_DB_PATH)
     except Exception as e:   # 换域时库可能不是 sqlite / 文件不存在
         print(f"[v3] 表级检索未启用：{e}")
+if _COLUMN_PER_TABLE > 0 and SCHEMA_SRC == "card":
+    print("[v3] 卡片域暂不支持列级裁剪：COLUMN_PER_TABLE 已忽略（按整表注入）")
 
 
 def schema_text_for(question):
-    """按题面选表（可选选列）后的 schema 文本；未开检索或检索为空时退回全量。"""
+    """按题面选表（可选选列）后的 schema 文本；未开检索或检索为空时退回全量。
+
+    两条路径：首域按 sqlite 库建索引后用 build_schema_text 渲染；
+    卡片域按画像卡建索引（build_index_from_card），再用卡片自带的表格文本渲染，
+    选中对象以卡片里的表清单为准（卡片域没有 EXPOSED_OBJECTS 白名单）。
+    """
     if _TBL_IDX is None or not question:
         return SCHEMA_TEXT
-    from schema_utils import build_schema_text
     from semantic.table_index import retrieve_tables
 
     hits = retrieve_tables(question, _TBL_IDX, k=_TABLE_TOPK, expand=_TABLE_TOPK >= 5)
+    if SCHEMA_SRC == "card":
+        from dbaccess.prompt import render_schema_text
+
+        allowed = set(CARD_META["tables"])
+        names = [h["name"] for h in hits if h["name"] in allowed]
+        if not names:
+            return SCHEMA_TEXT
+        text = render_schema_text(CARD, tables=names)
+        return text if text.strip() else SCHEMA_TEXT
+
+    from schema_utils import build_schema_text
     # 检索器看得到全库（含 reviews/products 等未暴露对象），注入时只留 EXPOSED_OBJECTS
     from schema_utils import EXPOSED_OBJECTS
 
@@ -100,6 +123,7 @@ def schema_text_for(question):
     if not names:
         return SCHEMA_TEXT
     if _COLUMN_PER_TABLE > 0:
+        from schema_utils import DB_PATH as _DB_PATH
         from semantic.column_index import build_index as build_col_index, select_columns
 
         global _COL_IDX
@@ -586,7 +610,8 @@ def build_system_prompt(question):
     """固定规则 + 预检索口径 + 常驻数据日历；命中时间对比时再追加详细预检（三者不互相顶替）。"""
     if _M3:
         parts = [SYSTEM_PROMPT_V2]
-        parts.append(_M3_SCHEMA_OLIST if SCHEMA_SRC != "card" else SCHEMA_TEXT)
+        # 卡片域也走 schema_text_for：TABLE_TOPK=0 时它等于 SCHEMA_TEXT，行为不变
+        parts.append(_M3_SCHEMA_OLIST if SCHEMA_SRC != "card" else schema_text_for(question))
         hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)
         if hits:
             block = "\n\n".join(
