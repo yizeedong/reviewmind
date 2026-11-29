@@ -71,6 +71,11 @@ def list_tables(question=""):
 # expand（外键 1 跳补表）只在 k>=5 时打开——实测 k=3 时补表反而让 R@3 掉 8pp，
 # 见 docs/P1_表检索与Recall5.md 第七节。
 _TABLE_TOPK = int(os.environ.get("TABLE_TOPK", "0") or 0)
+# 检索通道：bm25（默认，纯词面 + 中文桥接）| hybrid（BM25 ⊕ bge-m3 + RRF）。
+# hybrid 要本地 ONNX 模型（EMBED_MODEL_DIR 或 models/bge-m3-onnx）或 HTTP 嵌入服务；
+# 首次检索才加载（约 5 s），不可用时自动退回 bm25，不影响可用性。见 docs/P1_混合检索.md。
+_TABLE_RETRIEVAL = (os.environ.get("TABLE_RETRIEVAL", "bm25") or "bm25").strip().lower()
+_HY_IDX = None   # False = 试过且失败（避免每次请求都重试）
 # 列级检索：每个选中的表最多注入几列（0=关，整表注入）。实测每表 8 列时 column recall 93.3%。
 _COLUMN_PER_TABLE = int(os.environ.get("COLUMN_PER_TABLE", "0") or 0)
 _TBL_IDX = None
@@ -93,6 +98,33 @@ if _COLUMN_PER_TABLE > 0 and SCHEMA_SRC == "card":
     print("[v3] 卡片域暂不支持列级裁剪：COLUMN_PER_TABLE 已忽略（按整表注入）")
 
 
+def _hybrid_hits(question):
+    """混合检索选表；首次调用才建索引（模型加载约 5 s），建不出来就退回 BM25。"""
+    global _HY_IDX
+    if _HY_IDX is None:
+        try:
+            from semantic.hybrid import build_hybrid_index
+
+            if SCHEMA_SRC == "card":
+                _HY_IDX = build_hybrid_index(card=CARD)
+            else:
+                from schema_utils import DB_PATH as _DB_PATH
+
+                _HY_IDX = build_hybrid_index(_DB_PATH)
+        except Exception as e:   # 模型缺失 / 依赖没装 / 编码失败
+            print(f"[v3] 混合检索未启用，退回 BM25：{e}")
+            _HY_IDX = False
+    if _HY_IDX:
+        from semantic.hybrid import retrieve_tables_hybrid
+
+        return retrieve_tables_hybrid(
+            question, _HY_IDX, k=_TABLE_TOPK, expand=_TABLE_TOPK >= 5
+        )
+    from semantic.table_index import retrieve_tables
+
+    return retrieve_tables(question, _TBL_IDX, k=_TABLE_TOPK, expand=_TABLE_TOPK >= 5)
+
+
 def schema_text_for(question):
     """按题面选表（可选选列）后的 schema 文本；未开检索或检索为空时退回全量。
 
@@ -104,7 +136,10 @@ def schema_text_for(question):
         return SCHEMA_TEXT
     from semantic.table_index import retrieve_tables
 
-    hits = retrieve_tables(question, _TBL_IDX, k=_TABLE_TOPK, expand=_TABLE_TOPK >= 5)
+    if _TABLE_RETRIEVAL == "hybrid":
+        hits = _hybrid_hits(question)
+    else:
+        hits = retrieve_tables(question, _TBL_IDX, k=_TABLE_TOPK, expand=_TABLE_TOPK >= 5)
     if SCHEMA_SRC == "card":
         from dbaccess.prompt import render_schema_text
 
