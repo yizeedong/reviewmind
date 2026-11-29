@@ -86,13 +86,19 @@ class AskBody(BaseModel):
 
 # 空态示例 = 录制题：5 题都过了「同题 3 连跑结果一致」，
 # 原「支付方式客单价」「配送延迟州排名」两题会漂移（口径自由度太多），已换掉。
-EXAMPLES = [
+_DEFAULT_EXAMPLES = [
     "2017 年每月 GMV 是多少？",
     "收入最高的 10 个商品类目？",
     "1 星订单的订单状态分布？",
     "2017 年每个月的订单数是多少？",
     "各州的客户数是多少？",
 ]
+
+# 示例题必须跟着库走：换到第二域时前端空态不能再展示 Olist 的问题。
+# 用 REVIEWMIND_EXAMPLES 覆盖，竖线分隔（示例：A|B|C）。
+EXAMPLES = [
+    q.strip() for q in os.environ.get("REVIEWMIND_EXAMPLES", "").split("|") if q.strip()
+] or _DEFAULT_EXAMPLES
 
 
 def to_payload(trace: dict) -> dict:
