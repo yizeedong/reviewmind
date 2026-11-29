@@ -1,0 +1,30 @@
+{
+ "meta": {
+  "note": "P1 表级检索留出集（schema-linking）。独立于 eval/table_gold.json 的 54 题，只用于检验桥接词表是否过拟合；本文件一经运行即作废，禁止据其结果回改 BRIDGE 后重跑。",
+  "design": "故意换口吻：业务口语/含糊说法（阔气、卖得好、收进来多少钱），不复用开发集题面措辞；同时放入 5 道多表题和 1 道纯单表题，避免只用单表题刷分。",
+  "gold_rule": "最小充分表集：能把问题答全的最少表，不含仅为展示名称而多余的维表（如 answers 只需 orders 即可算出时不再加 stores）。",
+  "count": 20
+ },
+ "items": [
+  {"id": "HO1", "domain": "olist", "question": "这个月光是卖货一共收进来多少钱？", "gold_tables": ["order_metrics"]},
+  {"id": "HO2", "domain": "olist", "question": "哪个州的客人花钱最阔气？", "gold_tables": ["order_metrics"]},
+  {"id": "HO3", "domain": "olist", "question": "运费收得最多的那个卖家是谁？", "gold_tables": ["order_item_metrics"]},
+  {"id": "HO4", "domain": "olist", "question": "支付方式一共有几种，各占多少笔？", "gold_tables": ["order_metrics"]},
+  {"id": "HO5", "domain": "olist", "question": "差评都抱怨了些什么？", "gold_tables": ["reviews"]},
+  {"id": "HO6", "domain": "olist", "question": "同一个买家重复下单的情况多不多？", "gold_tables": ["customers", "orders"]},
+  {"id": "HO7", "domain": "olist", "question": "图片多的商品是不是卖得更好？", "gold_tables": ["products", "order_item_metrics"]},
+  {"id": "HO8", "domain": "olist", "question": "圣保罗那边发货慢不慢？", "gold_tables": ["order_metrics"]},
+  {"id": "HO9", "domain": "olist", "question": "哪些品类又贵又重？", "gold_tables": ["order_item_metrics", "products"]},
+  {"id": "HO10", "domain": "olist", "question": "退单率最高的月份是哪个月？", "gold_tables": ["order_metrics"]},
+  {"id": "HO11", "domain": "olist", "question": "葡萄牙文的品类名能翻成英文吗？", "gold_tables": ["category_translation"]},
+  {"id": "HO12", "domain": "olist", "question": "一单里买好几样东西的订单占多少？", "gold_tables": ["order_item_metrics"]},
+  {"id": "HO13", "domain": "olist", "question": "卖家都分布在哪些城市？", "gold_tables": ["sellers"]},
+  {"id": "HO14", "domain": "olist", "question": "预计送达和实际送达差了几天的单子最多？", "gold_tables": ["order_metrics"]},
+  {"id": "HO15", "domain": "jaffle", "question": "哪家门店上个月卖得最好？", "gold_tables": ["orders", "stores"]},
+  {"id": "HO16", "domain": "jaffle", "question": "各个地区的客户谁贡献的收入最多？", "gold_tables": ["orders", "customers"]},
+  {"id": "HO17", "domain": "jaffle", "question": "哪些货进货价比卖价还高？", "gold_tables": ["supplies", "products"]},
+  {"id": "HO18", "domain": "jaffle", "question": "有没有上架了却一直没人买的商品？", "gold_tables": ["products", "order_items"]},
+  {"id": "HO19", "domain": "jaffle", "question": "打折最狠的订单是哪几笔？", "gold_tables": ["order_items", "orders"]},
+  {"id": "HO20", "domain": "jaffle", "question": "门店开业早晚和面积大小有关系吗？", "gold_tables": ["stores"]}
+ ]
+}

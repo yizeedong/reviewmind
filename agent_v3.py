@@ -20,8 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent_core import MODEL, get_client, run_sql, SCHEMA_TEXT, _sanitize_conclusion
 from agent_core import CARD_META, SCHEMA_SRC
 from semantic.retrieve import build_idf, load_glossary, retrieve
+from semantic.table_index import build_index, retrieve_tables   # P1 表级检索
 from semantic.guards import check_sql, describe as describe_guard   # SQL 硬约束自检（确定性）
 from coverage import calendar_block, precheck   # 数据可用性预检（确定性查询）
+from schema_utils import DB_PATH, EXPOSED_OBJECTS, build_schema_text
 
 MAX_ROUNDS = 10
 # 两个开关，便于 A/B 对比成本：PRECHECK=0 全关；CALENDAR=0 只关常驻日历
@@ -58,8 +60,59 @@ def lookup_caliber(query):
     )
 
 
-def list_tables():
-    return SCHEMA_TEXT
+def list_tables(question=""):
+    return schema_text_for(question)
+
+
+# ---------- P1：表级检索注入（TABLE_TOPK=5 开，默认关） ----------
+# 动机：list_tables 现在固定返回 4 个对象的全量 schema（2,231 字符，每轮都随历史重发）。
+# 企业库里几十张表会直接把上下文撑爆；按题面只注入最相关的 k 张表。
+# 检索器是纯词面 + 中文桥接（semantic/table_index.py），不依赖嵌入服务；
+# expand（外键 1 跳补表）只在 k>=5 时打开——实测 k=3 时补表反而让 R@3 掉 8pp，
+# 见 docs/P1_表检索与Recall5.md 第七节。
+_TABLE_TOPK = int(os.environ.get("TABLE_TOPK", "0") or 0)
+# 列级检索：每个选中的表最多注入几列（0=关，整表注入）。实测每表 8 列时 column recall 93.3%。
+_COLUMN_PER_TABLE = int(os.environ.get("COLUMN_PER_TABLE", "0") or 0)
+_TBL_IDX = None
+_COL_IDX = None
+if _TABLE_TOPK > 0:
+    try:
+        from schema_utils import DB_PATH as _DB_PATH
+        from semantic.table_index import build_index
+
+        _TBL_IDX = build_index(_DB_PATH)
+    except Exception as e:   # 换域时库可能不是 sqlite / 文件不存在
+        print(f"[v3] 表级检索未启用：{e}")
+
+
+def schema_text_for(question):
+    """按题面选表（可选选列）后的 schema 文本；未开检索或检索为空时退回全量。"""
+    if _TBL_IDX is None or not question:
+        return SCHEMA_TEXT
+    from schema_utils import build_schema_text
+    from semantic.table_index import retrieve_tables
+
+    hits = retrieve_tables(question, _TBL_IDX, k=_TABLE_TOPK, expand=_TABLE_TOPK >= 5)
+    # 检索器看得到全库（含 reviews/products 等未暴露对象），注入时只留 EXPOSED_OBJECTS
+    from schema_utils import EXPOSED_OBJECTS
+
+    names = [h["name"] for h in hits if h["name"] in EXPOSED_OBJECTS]
+    if not names:
+        return SCHEMA_TEXT
+    if _COLUMN_PER_TABLE > 0:
+        from semantic.column_index import build_index as build_col_index, select_columns
+
+        global _COL_IDX
+        if _COL_IDX is None:
+            _COL_IDX = build_col_index(_DB_PATH)
+        picked = select_columns(question, _COL_IDX, names, per_table=_COLUMN_PER_TABLE)
+        if picked:
+            text = build_schema_text(
+                tables=names, columns=[(p["table"], p["name"]) for p in picked]
+            )
+            return text if text.strip() else SCHEMA_TEXT
+    text = build_schema_text(tables=names)
+    return text if text.strip() else SCHEMA_TEXT
 
 
 # ---------- 域相关文案：首域与卡片域分开，首域文案保持逐字不变 ----------
@@ -89,7 +142,8 @@ TOOLS_V2 = [
         "type": "function",
         "function": {
             "name": "list_tables",
-            "description": "查看数据库里有哪些视图、每个视图有哪些字段。不确定字段名时先调这个，不要猜。",
+            "description": "查看数据库里有哪些视图、每个视图有哪些字段。不确定字段名时先调这个，不要猜。"
+                           + ("只返回与本题最相关的表。" if _TABLE_TOPK > 0 else ""),
             "parameters": {"type": "object", "properties": {}},
         },
     },
@@ -419,13 +473,13 @@ def _exec_tool(name, args, state):
     """执行工具。任何失败都降级成字符串回灌，绝不抛异常。"""
     try:
         if name == "list_tables":
-            return list_tables()
+            return list_tables(state.get("question", ""))
         if name == "lookup_caliber":
             return lookup_caliber(args.get("query", ""))
         if name == "explore":
             q = args.get("query", "")
             cal = lookup_caliber(q) if q else "没有找到相关口径。按数据字典的字面含义理解，并在结论里声明口径。"
-            return SCHEMA_TEXT + "\n\n## 与问题相关的口径（相关度从高到低）\n" + cal
+            return schema_text_for(state.get("question", "")) + "\n\n## 与问题相关的口径（相关度从高到低）\n" + cal
         if name == "run_sql":
             sql = args.get("sql", "")
             issues = check_sql(state.get("question", ""), sql)
@@ -551,7 +605,7 @@ def build_system_prompt(question):
     parts = [SYSTEM_PROMPT_V2]
     if _PREFLIGHT:
         hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)   # 离线检索，不花 token
-        parts.append(SCHEMA_TEXT)                            # 字段清单直接给，省掉 list_tables 一轮
+        parts.append(schema_text_for(question))              # 字段清单直接给，省掉 list_tables 一轮
         if hits:
             block = "\n\n".join(
                 f"【{item['metric']}】规则：{item['rule']}\n坑：{item['pitfall']}"

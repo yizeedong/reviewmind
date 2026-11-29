@@ -35,10 +35,24 @@ COLUMN_NOTES = {
     ("orders", "customer_id"):                    "TEXT，关联 customers.customer_id（一单一号，不能当用户）",
 }
 
-def build_schema_text(db_path: str = DB_PATH) -> str:
-    """读数据库 schema，拼成给模型看的文本。结构自动、语义手写。"""
+def build_schema_text(db_path: str = DB_PATH, tables=None, columns=None) -> str:
+    """读数据库 schema，拼成给模型看的文本。结构自动、语义手写。
+
+    tables 给定时只渲染这些对象（大小写不敏感）；
+    columns 给定时只渲染其中的列（键是列名，值是所属表名；表名要与 tables 对应）。
+    两者都由 P1 检索按题面选出来后传入，见 semantic/table_index.py、
+    semantic/column_index.py 与 docs/P1_表检索与Recall5.md。
+    """
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
+    wanted = {t.lower() for t in tables} if tables else None
+    # columns: {(table_lower, column_lower)}；None = 不过滤
+    col_wanted = None
+    if columns:
+        col_wanted = set()
+        for item in columns:
+            t, c = item if isinstance(item, (tuple, list)) else (None, item)
+            col_wanted.add((str(t).lower() if t else None, str(c).lower()))
 
     lines = ["# 可用的数据库对象\n"]
     # 换库时暴露对象可能不存在（如契约库只有两个视图），跳过而不是崩
@@ -47,6 +61,8 @@ def build_schema_text(db_path: str = DB_PATH) -> str:
     for name, purpose in EXPOSED_OBJECTS.items():
         if name not in present:
             continue
+        if wanted is not None and name.lower() not in wanted:
+            continue
         lines.append(f"## {name}")
         lines.append(f"粒度/用途：{purpose}")
         lines.append("字段：")
@@ -54,6 +70,11 @@ def build_schema_text(db_path: str = DB_PATH) -> str:
         cur.execute(f"PRAGMA table_info({name})")
         for col in cur.fetchall():
             _, col_name, col_type, _, _, pk = col
+            if col_wanted is not None:
+                # 允许只写列名（表名 None），也允许 (表, 列) 精确匹配
+                if (name.lower(), col_name.lower()) not in col_wanted \
+                        and (None, col_name.lower()) not in col_wanted:
+                    continue
             type_str = col_type if col_type else "(无类型)"
             pk_str = " [PK]" if pk else ""
             note = COLUMN_NOTES.get((name, col_name), "")

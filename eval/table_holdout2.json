@@ -1,0 +1,30 @@
+{
+ "meta": {
+  "note": "P1 表级检索第二套留出集。第一套（table_holdout.json）在看到分数后被用来定位失败模式，已烧掉，不再算泛化证据；本套是当前配置的一次性闸门。",
+  "design": "换一类提问人：偏运营/财务口径，带时间窗、排名、占比；题面尽量不沿用第一套与开发集的措辞。含 7 道多表题。",
+  "gold_rule": "最小充分表集：能把问题答全的最少表。",
+  "count": 20
+ },
+ "items": [
+  {"id": "HT1", "domain": "olist", "question": "年初到现在累计成交额有多少？", "gold_tables": ["order_metrics"]},
+  {"id": "HT2", "domain": "olist", "question": "客户下完单到收货平均要等几天？", "gold_tables": ["order_metrics"]},
+  {"id": "HT3", "domain": "olist", "question": "评分低于 3 分的订单集中在哪几个州？", "gold_tables": ["order_metrics"]},
+  {"id": "HT4", "domain": "olist", "question": "每个卖家的出单量排名，取前 20。", "gold_tables": ["order_item_metrics"]},
+  {"id": "HT5", "domain": "olist", "question": "一张订单拆成好几次付款的情况多吗？", "gold_tables": ["order_payments"]},
+  {"id": "HT6", "domain": "olist", "question": "哪些商品的描述写得最短、图片也最少？", "gold_tables": ["products"]},
+  {"id": "HT7", "domain": "olist", "question": "差评文本里提到物流的占多少？", "gold_tables": ["reviews"]},
+  {"id": "HT8", "domain": "olist", "question": "同一个品类里运费最贵的商品是哪个？", "gold_tables": ["order_item_metrics", "products"]},
+  {"id": "HT9", "domain": "olist", "question": "卖家主要扎堆在哪个州，卖的都是什么类目？", "gold_tables": ["sellers", "order_item_metrics"]},
+  {"id": "HT10", "domain": "olist", "question": "订单从下单到审批平均要多久？", "gold_tables": ["orders"]},
+  {"id": "HT11", "domain": "olist", "question": "葡语类目和英文类目的对照齐不齐？", "gold_tables": ["category_translation"]},
+  {"id": "HT12", "domain": "olist", "question": "取消的订单是不是集中在某几个月？", "gold_tables": ["order_metrics"]},
+  {"id": "HT13", "domain": "olist", "question": "买过两次以上的老客有多少？", "gold_tables": ["customers", "orders"]},
+  {"id": "HT14", "domain": "olist", "question": "商品重量和运费是不是正相关？", "gold_tables": ["products", "order_item_metrics"]},
+  {"id": "HT15", "domain": "jaffle", "question": "每家店的平均客单价是多少？", "gold_tables": ["orders"]},
+  {"id": "HT16", "domain": "jaffle", "question": "哪些商品卖得比成本还低？", "gold_tables": ["order_items", "products"]},
+  {"id": "HT17", "domain": "jaffle", "question": "供货能不能按时到？", "gold_tables": ["supplies"]},
+  {"id": "HT18", "domain": "jaffle", "question": "客户按城市分布，顺便看下各城市的订单量。", "gold_tables": ["customers", "orders"]},
+  {"id": "HT19", "domain": "jaffle", "question": "税费和运费加起来占订单总额多少？", "gold_tables": ["orders"]},
+  {"id": "HT20", "domain": "jaffle", "question": "哪几家店面积最大但营业额不高？", "gold_tables": ["stores", "orders"]}
+ ]
+}
