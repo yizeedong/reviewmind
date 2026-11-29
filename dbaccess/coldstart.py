@@ -420,5 +420,94 @@ def to_glossary(candidates: dict, *, name: str, only_confirmed: bool = True) -> 
     return out
 
 
+_CONFIDENCE_NUM = {"high": 0.85, "medium": 0.70, "low": 0.50,
+                   "高": 0.85, "中": 0.70, "低": 0.50}
+
+
+def _v2_evidence(table: str, evidence: Any) -> list[dict]:
+    """把冷启动的结构化证据拆成 v2 的证据项，不再塞进 pitfall 字符串。
+
+    v1 把 evidence 用 json.dumps 压进 pitfall，提示词里分不清「坑」和「依据」；
+    v2 让证据独立成列表，渲染时每轮最多带 3 条。
+    """
+    if not evidence:
+        return []
+    if not isinstance(evidence, dict):
+        return [{"kind": "note", "ref": str(evidence)[:300]}]
+    prefix = f"{table}：" if table else ""
+    if "column" in evidence and "value" in evidence:
+        ref = prefix + f"{evidence['column']} = {evidence['value']}"
+        if evidence.get("count") is not None:
+            ref += f"（历史 SQL 出现 {evidence['count']} 次）"
+        return [{"kind": "query", "ref": ref}]
+    if "rows" in evidence:
+        ref = prefix + (f"共 {evidence['rows']} 行" if evidence.get("rows") is not None else "行数未知")
+        if evidence.get("comment"):
+            ref += f"；{evidence['comment']}"
+        return [{"kind": "measure", "ref": ref}]
+    labels = {
+        "agg": "聚合", "cardinality": "基数", "null_rate": "空值率", "null_count": "空值数",
+        "type": "类型", "min": "最小", "max": "最大", "top_values": "枚举",
+        "numeric_columns": "数值列",
+    }
+    if isinstance(evidence.get("top_values"), list):
+        vals = []
+        for v in evidence["top_values"][:6]:
+            if isinstance(v, dict):
+                ratio = v.get("ratio")
+                vals.append(f"{v.get('value')}（{ratio:.1%}）" if isinstance(ratio, (int, float)) else str(v.get("value")))
+            else:
+                vals.append(str(v))
+        rest = [
+            f"{labels.get(k, k)}={v}" for k, v in evidence.items()
+            if k != "top_values" and v not in (None, "", [], {})
+        ]
+        ref = prefix + "枚举：" + "、".join(vals)
+        if rest:
+            ref += "；" + "，".join(rest)
+        return [{"kind": "column", "ref": ref[:300]}]
+    parts = [f"{labels.get(k, k)}={v}" for k, v in evidence.items() if v not in (None, "", [], {})]
+    if not parts:
+        return []
+    kind = "measure" if any(k in evidence for k in ("agg", "min", "max", "null_rate", "cardinality")) else "column"
+    return [{"kind": kind, "ref": (prefix + "，".join(parts))[:300]}]
+
+
+def to_pack_glossary(candidates: dict, *, name: str, only_confirmed: bool = True) -> list[dict]:
+    """导出 pack v2 口径：evidence 独立、带别名/置信/版本，供 pack 构建器直接吃。"""
+    out: list[dict] = []
+
+    def _entry(item: dict, *, rule: str, pitfall: str) -> dict:
+        conf = item.get("confidence", "medium")
+        if isinstance(conf, str):
+            conf = _CONFIDENCE_NUM.get(conf.strip().lower(), 0.70)
+        return {
+            "id": item.get("id", f"cal.{len(out)}"),
+            "metric": item.get("name") or item.get("id"),
+            "rule": rule,
+            "pitfall": pitfall,
+            "aliases": list(item.get("aliases") or []),
+            "evidence": _v2_evidence(item.get("table") or "", item.get("evidence")),
+            "confidence": round(float(conf), 2),
+            "version": "2.0",
+            "source": item.get("source") or "coldstart",
+        }
+
+    for item in candidates.get("calibers", []):
+        if only_confirmed and item.get("status") != "confirmed":
+            continue
+        out.append(_entry(item, rule=item.get("rule") or "", pitfall=""))
+    for item in candidates.get("metrics", []):
+        if only_confirmed and item.get("status") != "confirmed":
+            continue
+        table = item.get("table")
+        out.append(_entry(
+            item,
+            rule=item.get("definition") or item.get("rule") or "",
+            pitfall=f"表 {table}；聚合方式需业务确认" if table else "聚合方式需业务确认",
+        ))
+    return out
+
+
 def _unused(payload: Any) -> None:  # pragma: no cover - 保留给后续扩展
     return None

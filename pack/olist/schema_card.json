@@ -1,0 +1,2590 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-23T14:40:07+08:00",
+  "source": {
+    "name": "olist",
+    "backend": "sqlite",
+    "dialect": "sqlite",
+    "server_version": "3.54.1",
+    "domain": "巴西电商 Olist：订单、商品、卖家、支付、评价",
+    "url": "sqlite:///D%3A/%E5%B7%A5%E4%BD%9C%E5%8C%BA/03_%E4%BB%A3%E7%A0%81%E9%A1%B9%E7%9B%AE/reviewmind/olist.db",
+    "sensitive_columns": [
+      "olist_customers.customer_zip_code_prefix"
+    ],
+    "allowlist": []
+  },
+  "stats": {
+    "table_count": 8,
+    "view_count": 2,
+    "profiled_tables": 10
+  },
+  "tables": [
+    {
+      "name": "category_translation",
+      "kind": "table",
+      "comment": "",
+      "row_count": 71,
+      "sampled": false,
+      "sampled_rows": 71,
+      "columns": [
+        {
+          "name": "product_category_name",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 71
+        },
+        {
+          "name": "product_category_name_english",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 71
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [],
+      "sample_rows": [
+        {
+          "product_category_name": "beleza_saude",
+          "product_category_name_english": "health_beauty"
+        },
+        {
+          "product_category_name": "informatica_acessorios",
+          "product_category_name_english": "computers_accessories"
+        },
+        {
+          "product_category_name": "automotivo",
+          "product_category_name_english": "auto"
+        }
+      ],
+      "text": "## category_translation（表，71 行，全量）\n- product_category_name · TEXT · 空 0.0% · 基数 71\n- product_category_name_english · TEXT · 空 0.0% · 基数 71\n样例行：{'product_category_name': 'beleza_saude', 'product_category_name_english': 'health_beauty'}"
+    },
+    {
+      "name": "customers",
+      "kind": "table",
+      "comment": "",
+      "row_count": 99441,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "customer_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5000
+        },
+        {
+          "name": "customer_unique_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4993
+        },
+        {
+          "name": "customer_zip_code_prefix",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": true
+        },
+        {
+          "name": "customer_city",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1103
+        },
+        {
+          "name": "customer_state",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 27,
+          "top_values": [
+            {
+              "value": "SP",
+              "count": 2071,
+              "ratio": 0.4142
+            },
+            {
+              "value": "RJ",
+              "count": 659,
+              "ratio": 0.1318
+            },
+            {
+              "value": "MG",
+              "count": 600,
+              "ratio": 0.12
+            },
+            {
+              "value": "RS",
+              "count": 286,
+              "ratio": 0.0572
+            },
+            {
+              "value": "PR",
+              "count": 242,
+              "ratio": 0.0484
+            },
+            {
+              "value": "SC",
+              "count": 189,
+              "ratio": 0.0378
+            },
+            {
+              "value": "BA",
+              "count": 162,
+              "ratio": 0.0324
+            },
+            {
+              "value": "DF",
+              "count": 108,
+              "ratio": 0.0216
+            },
+            {
+              "value": "ES",
+              "count": 105,
+              "ratio": 0.021
+            },
+            {
+              "value": "GO",
+              "count": 98,
+              "ratio": 0.0196
+            },
+            {
+              "value": "PE",
+              "count": 97,
+              "ratio": 0.0194
+            },
+            {
+              "value": "CE",
+              "count": 72,
+              "ratio": 0.0144
+            },
+            {
+              "value": "MT",
+              "count": 47,
+              "ratio": 0.0094
+            },
+            {
+              "value": "PA",
+              "count": 42,
+              "ratio": 0.0084
+            },
+            {
+              "value": "MS",
+              "count": 41,
+              "ratio": 0.0082
+            },
+            {
+              "value": "MA",
+              "count": 36,
+              "ratio": 0.0072
+            },
+            {
+              "value": "PI",
+              "count": 30,
+              "ratio": 0.006
+            },
+            {
+              "value": "RN",
+              "count": 28,
+              "ratio": 0.0056
+            },
+            {
+              "value": "PB",
+              "count": 17,
+              "ratio": 0.0034
+            },
+            {
+              "value": "AL",
+              "count": 17,
+              "ratio": 0.0034
+            }
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_customers_customer_id",
+          "columns": [
+            "customer_id"
+          ],
+          "unique": false
+        }
+      ],
+      "sample_rows": [
+        {
+          "customer_id": "ce40c9a92219c8eb3e2e44465e233a7a",
+          "customer_unique_id": "9c193d633d4bf351ce01f83404a8f9d8",
+          "customer_city": "salvador",
+          "customer_state": "BA"
+        },
+        {
+          "customer_id": "4a7e30a975bf0152b4f12f7494fc915e",
+          "customer_unique_id": "446025260daa3c3a0af4ff1c5ee18a52",
+          "customer_city": "caieiras",
+          "customer_state": "SP"
+        },
+        {
+          "customer_id": "3d8d9151bf2d88584bbcef2e37bac787",
+          "customer_unique_id": "94e648964abc6dad803a114aa98eb4b6",
+          "customer_city": "florianopolis",
+          "customer_state": "SC"
+        }
+      ],
+      "text": "## customers（表，99,441 行，采样 5,000）\n- customer_id · TEXT · 空 0.0% · 基数 5,000\n- customer_unique_id · TEXT · 空 0.0% · 基数 4,993\n- customer_city · TEXT · 空 0.0% · 基数 1,103\n- customer_state · TEXT · 空 0.0% · 基数 27 · 取值：SP 41.4%、RJ 13.2%、MG 12.0%、RS 5.7%、PR 4.8%、SC 3.8%、BA 3.2%、DF 2.2%\n- 已隐藏 1 个敏感列\n样例行：{'customer_id': 'ce40c9a92219c8eb3e2e44465e233a7a', 'customer_unique_id': '9c193d633d4bf351ce01f83404a8f9d8', 'customer_city': 'salvador', 'customer_state': 'BA'}"
+    },
+    {
+      "name": "order_items",
+      "kind": "table",
+      "comment": "",
+      "row_count": 112650,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4952
+        },
+        {
+          "name": "order_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 13,
+          "min": 1,
+          "max": 15,
+          "mean": 1.2108,
+          "top_values": [
+            {
+              "value": "1",
+              "count": 4323,
+              "ratio": 0.8646
+            },
+            {
+              "value": "2",
+              "count": 484,
+              "ratio": 0.0968
+            },
+            {
+              "value": "3",
+              "count": 112,
+              "ratio": 0.0224
+            },
+            {
+              "value": "4",
+              "count": 37,
+              "ratio": 0.0074
+            },
+            {
+              "value": "5",
+              "count": 22,
+              "ratio": 0.0044
+            },
+            {
+              "value": "6",
+              "count": 14,
+              "ratio": 0.0028
+            },
+            {
+              "value": "7",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "13",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "14",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "9",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "15",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "8",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "12",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "product_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 3691
+        },
+        {
+          "name": "seller_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1207
+        },
+        {
+          "name": "shipping_limit_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4930,
+          "min": "2016-10-09T03:10:59",
+          "max": "2018-09-05T20:10:21",
+          "time": true
+        },
+        {
+          "name": "price",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1332,
+          "min": 0.85,
+          "max": 3549.0,
+          "mean": 122.4202
+        },
+        {
+          "name": "freight_value",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1930,
+          "min": 0.0,
+          "max": 321.46,
+          "mean": 19.8301
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_order_items_order_id",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "idx_order_items_product_id",
+          "columns": [
+            "product_id"
+          ],
+          "unique": false
+        }
+      ],
+      "sample_rows": [
+        {
+          "order_id": "870335b5a5bfbeaf4c307deb62e63ef5",
+          "order_item_id": 1,
+          "product_id": "b60f6bba923daf524e87691951512e1a",
+          "seller_id": "acce39e832338debb07b02385cde5967",
+          "shipping_limit_date": "2018-05-17 17:29:30",
+          "price": 79.8,
+          "freight_value": 18.44
+        },
+        {
+          "order_id": "87850ccd83d669cf004ea32dd917d6c4",
+          "order_item_id": 1,
+          "product_id": "953439fbf9090e2362532905d89b991f",
+          "seller_id": "7040e82f899a04d1b434b795a43b4617",
+          "shipping_limit_date": "2018-07-25 03:05:11",
+          "price": 169.9,
+          "freight_value": 22.99
+        },
+        {
+          "order_id": "d8d4e1a57a139526d78c7713a4eed523",
+          "order_item_id": 1,
+          "product_id": "45ae343d4991cc21e7ec0a775239402f",
+          "seller_id": "7238a95bb63ef7e498389fb863b834a1",
+          "shipping_limit_date": "2018-08-07 02:45:20",
+          "price": 39.9,
+          "freight_value": 18.38
+        }
+      ],
+      "text": "## order_items（表，112,650 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 4,952\n- order_item_id · INTEGER · 空 0.0% · 基数 13 · 取值：1 86.5%、2 9.7%、3 2.2%、4 0.7%、5 0.4%、6 0.3%、7 0.0%、13 0.0%\n- product_id · TEXT · 空 0.0% · 基数 3,691\n- seller_id · TEXT · 空 0.0% · 基数 1,207\n- shipping_limit_date · TEXT · 空 0.0% · 基数 4,930 · 范围 2016-10-09T03:10:59 ~ 2018-09-05T20:10:21\n- price · REAL · 空 0.0% · 基数 1,332 · 范围 0.85 ~ 3549.0\n- freight_value · REAL · 空 0.0% · 基数 1,930 · 范围 0.0 ~ 321.46\n样例行：{'order_id': '870335b5a5bfbeaf4c307deb62e63ef5', 'order_item_id': 1, 'product_id': 'b60f6bba923daf524e87691951512e1a', 'seller_id': 'acce39e832338debb07b02385cde5967', 'shipping_limit_date': '2018-05-17 17:29:30', 'price': 79.8, 'freight_value': 18.44}"
+    },
+    {
+      "name": "order_payments",
+      "kind": "table",
+      "comment": "",
+      "row_count": 103886,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4971
+        },
+        {
+          "name": "payment_sequential",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 13,
+          "min": 1,
+          "max": 25,
+          "mean": 1.0866,
+          "top_values": [
+            {
+              "value": "1",
+              "count": 4804,
+              "ratio": 0.9608
+            },
+            {
+              "value": "2",
+              "count": 134,
+              "ratio": 0.0268
+            },
+            {
+              "value": "3",
+              "count": 18,
+              "ratio": 0.0036
+            },
+            {
+              "value": "4",
+              "count": 10,
+              "ratio": 0.002
+            },
+            {
+              "value": "6",
+              "count": 9,
+              "ratio": 0.0018
+            },
+            {
+              "value": "5",
+              "count": 8,
+              "ratio": 0.0016
+            },
+            {
+              "value": "8",
+              "count": 5,
+              "ratio": 0.001
+            },
+            {
+              "value": "10",
+              "count": 4,
+              "ratio": 0.0008
+            },
+            {
+              "value": "7",
+              "count": 3,
+              "ratio": 0.0006
+            },
+            {
+              "value": "9",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "25",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "14",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "15",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "payment_type",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4,
+          "top_values": [
+            {
+              "value": "credit_card",
+              "count": 3673,
+              "ratio": 0.7346
+            },
+            {
+              "value": "boleto",
+              "count": 997,
+              "ratio": 0.1994
+            },
+            {
+              "value": "voucher",
+              "count": 271,
+              "ratio": 0.0542
+            },
+            {
+              "value": "debit_card",
+              "count": 59,
+              "ratio": 0.0118
+            }
+          ]
+        },
+        {
+          "name": "payment_installments",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 17,
+          "min": 1,
+          "max": 24,
+          "mean": 2.905,
+          "top_values": [
+            {
+              "value": "1",
+              "count": 2508,
+              "ratio": 0.5016
+            },
+            {
+              "value": "2",
+              "count": 591,
+              "ratio": 0.1182
+            },
+            {
+              "value": "3",
+              "count": 514,
+              "ratio": 0.1028
+            },
+            {
+              "value": "4",
+              "count": 328,
+              "ratio": 0.0656
+            },
+            {
+              "value": "10",
+              "count": 295,
+              "ratio": 0.059
+            },
+            {
+              "value": "5",
+              "count": 249,
+              "ratio": 0.0498
+            },
+            {
+              "value": "8",
+              "count": 225,
+              "ratio": 0.045
+            },
+            {
+              "value": "6",
+              "count": 190,
+              "ratio": 0.038
+            },
+            {
+              "value": "7",
+              "count": 63,
+              "ratio": 0.0126
+            },
+            {
+              "value": "9",
+              "count": 25,
+              "ratio": 0.005
+            },
+            {
+              "value": "15",
+              "count": 4,
+              "ratio": 0.0008
+            },
+            {
+              "value": "12",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "11",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "21",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "16",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "24",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "13",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "payment_value",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4044,
+          "min": 0.01,
+          "max": 6726.66,
+          "mean": 156.9385
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_payments_order_id",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "sample_rows": [
+        {
+          "order_id": "a4cfd47a44ceac0a7ebb64dd03f2a4a6",
+          "payment_sequential": 1,
+          "payment_type": "boleto",
+          "payment_installments": 1,
+          "payment_value": 100.5
+        },
+        {
+          "order_id": "d2586b48628c08153ed6ebcc26dcb208",
+          "payment_sequential": 1,
+          "payment_type": "credit_card",
+          "payment_installments": 1,
+          "payment_value": 24.88
+        },
+        {
+          "order_id": "843f956709f0a664d816bee124544122",
+          "payment_sequential": 1,
+          "payment_type": "credit_card",
+          "payment_installments": 1,
+          "payment_value": 167.4
+        }
+      ],
+      "text": "## order_payments（表，103,886 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 4,971\n- payment_sequential · INTEGER · 空 0.0% · 基数 13 · 取值：1 96.1%、2 2.7%、3 0.4%、4 0.2%、6 0.2%、5 0.2%、8 0.1%、10 0.1%\n- payment_type · TEXT · 空 0.0% · 基数 4 · 取值：credit_card 73.5%、boleto 19.9%、voucher 5.4%、debit_card 1.2%\n- payment_installments · INTEGER · 空 0.0% · 基数 17 · 取值：1 50.2%、2 11.8%、3 10.3%、4 6.6%、10 5.9%、5 5.0%、8 4.5%、6 3.8%\n- payment_value · REAL · 空 0.0% · 基数 4,044 · 范围 0.01 ~ 6726.66\n样例行：{'order_id': 'a4cfd47a44ceac0a7ebb64dd03f2a4a6', 'payment_sequential': 1, 'payment_type': 'boleto', 'payment_installments': 1, 'payment_value': 100.5}"
+    },
+    {
+      "name": "orders",
+      "kind": "table",
+      "comment": "",
+      "row_count": 99441,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5000
+        },
+        {
+          "name": "customer_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5000
+        },
+        {
+          "name": "order_status",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 7,
+          "top_values": [
+            {
+              "value": "delivered",
+              "count": 4878,
+              "ratio": 0.9756
+            },
+            {
+              "value": "shipped",
+              "count": 52,
+              "ratio": 0.0104
+            },
+            {
+              "value": "unavailable",
+              "count": 22,
+              "ratio": 0.0044
+            },
+            {
+              "value": "processing",
+              "count": 17,
+              "ratio": 0.0034
+            },
+            {
+              "value": "canceled",
+              "count": 17,
+              "ratio": 0.0034
+            },
+            {
+              "value": "invoiced",
+              "count": 13,
+              "ratio": 0.0026
+            },
+            {
+              "value": "created",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "order_purchase_timestamp",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4998,
+          "min": "2016-10-03T21:01:41",
+          "max": "2018-09-03T14:14:25",
+          "time": true
+        },
+        {
+          "name": "order_approved_at",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0008,
+          "null_count": 4,
+          "cardinality": 4961,
+          "min": "2016-10-04T10:18:57",
+          "max": "2018-08-29T10:35:16",
+          "time": true
+        },
+        {
+          "name": "order_delivered_carrier_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0136,
+          "null_count": 68,
+          "cardinality": 4858,
+          "min": "2016-10-10T15:44:09",
+          "max": "2018-08-29T19:57:00",
+          "time": true
+        },
+        {
+          "name": "order_delivered_customer_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0242,
+          "null_count": 121,
+          "cardinality": 4877,
+          "min": "2016-10-14T09:09:13",
+          "max": "2018-09-21T15:55:02",
+          "time": true
+        },
+        {
+          "name": "order_estimated_delivery_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 403,
+          "min": "2016-11-25T00:00:00",
+          "max": "2018-10-01T00:00:00",
+          "time": true
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_orders_order_id",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "sample_rows": [
+        {
+          "order_id": "b2c320c0cf7961caecc4a7612d3f8ece",
+          "customer_id": "1efa2c518f4d9d5e7e98f4d20aff1f7c",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2018-06-24 18:55:53",
+          "order_approved_at": "2018-06-26 05:13:00",
+          "order_delivered_carrier_date": "2018-06-27 09:41:00",
+          "order_delivered_customer_date": "2018-07-03 18:11:16",
+          "order_estimated_delivery_date": "2018-07-20 00:00:00"
+        },
+        {
+          "order_id": "d8253682886103126c169f93e8b46349",
+          "customer_id": "17cc65ff9ac50c525332662f3261a9bb",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2017-11-03 09:02:50",
+          "order_approved_at": "2017-11-03 09:15:27",
+          "order_delivered_carrier_date": "2017-11-06 20:09:21",
+          "order_delivered_customer_date": "2017-11-17 20:18:52",
+          "order_estimated_delivery_date": "2017-11-27 00:00:00"
+        },
+        {
+          "order_id": "14772df2ec0499946fb20841a70659e4",
+          "customer_id": "3cd182168854efe2024efbd623437ed1",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2017-05-07 18:53:52",
+          "order_approved_at": "2017-05-07 19:15:11",
+          "order_delivered_carrier_date": "2017-05-10 08:47:55",
+          "order_delivered_customer_date": "2017-05-16 15:59:37",
+          "order_estimated_delivery_date": "2017-06-02 00:00:00"
+        }
+      ],
+      "text": "## orders（表，99,441 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 5,000\n- customer_id · TEXT · 空 0.0% · 基数 5,000\n- order_status · TEXT · 空 0.0% · 基数 7 · 取值：delivered 97.6%、shipped 1.0%、unavailable 0.4%、processing 0.3%、canceled 0.3%、invoiced 0.3%、created 0.0%\n- order_purchase_timestamp · TEXT · 空 0.0% · 基数 4,998 · 范围 2016-10-03T21:01:41 ~ 2018-09-03T14:14:25\n- order_approved_at · TEXT · 空 0.1% · 基数 4,961 · 范围 2016-10-04T10:18:57 ~ 2018-08-29T10:35:16\n- order_delivered_carrier_date · TEXT · 空 1.4% · 基数 4,858 · 范围 2016-10-10T15:44:09 ~ 2018-08-29T19:57:00\n- order_delivered_customer_date · TEXT · 空 2.4% · 基数 4,877 · 范围 2016-10-14T09:09:13 ~ 2018-09-21T15:55:02\n- order_estimated_delivery_date · TEXT · 空 0.0% · 基数 403 · 范围 2016-11-25T00:00:00 ~ 2018-10-01T00:00:00\n样例行：{'order_id': 'b2c320c0cf7961caecc4a7612d3f8ece', 'customer_id': '1efa2c518f4d9d5e7e98f4d20aff1f7c', 'order_status': 'delivered', 'order_purchase_timestamp': '2018-06-24 18:55:53', 'order_approved_at': '2018-06-26 05:13:00', 'order_delivered_carrier_date': '2018-06-27 09:41:00', 'order_delivered_cust"
+    },
+    {
+      "name": "products",
+      "kind": "table",
+      "comment": "",
+      "row_count": 32951,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "product_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5000
+        },
+        {
+          "name": "product_category_name",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.019,
+          "null_count": 95,
+          "cardinality": 68
+        },
+        {
+          "name": "product_name_lenght",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.019,
+          "null_count": 95,
+          "cardinality": 56,
+          "min": 9.0,
+          "max": 69.0,
+          "mean": 48.3034
+        },
+        {
+          "name": "product_description_lenght",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.019,
+          "null_count": 95,
+          "cardinality": 1722,
+          "min": 15.0,
+          "max": 3963.0,
+          "mean": 775.2917
+        },
+        {
+          "name": "product_photos_qty",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.019,
+          "null_count": 95,
+          "cardinality": 16,
+          "min": 1.0,
+          "max": 19.0,
+          "mean": 2.1898,
+          "top_values": [
+            {
+              "value": "1.0",
+              "count": 2504,
+              "ratio": 0.5105
+            },
+            {
+              "value": "2.0",
+              "count": 968,
+              "ratio": 0.1973
+            },
+            {
+              "value": "3.0",
+              "count": 532,
+              "ratio": 0.1085
+            },
+            {
+              "value": "4.0",
+              "count": 374,
+              "ratio": 0.0762
+            },
+            {
+              "value": "5.0",
+              "count": 243,
+              "ratio": 0.0495
+            },
+            {
+              "value": "6.0",
+              "count": 166,
+              "ratio": 0.0338
+            },
+            {
+              "value": "7.0",
+              "count": 52,
+              "ratio": 0.0106
+            },
+            {
+              "value": "8.0",
+              "count": 27,
+              "ratio": 0.0055
+            },
+            {
+              "value": "10.0",
+              "count": 14,
+              "ratio": 0.0029
+            },
+            {
+              "value": "9.0",
+              "count": 11,
+              "ratio": 0.0022
+            },
+            {
+              "value": "11.0",
+              "count": 5,
+              "ratio": 0.001
+            },
+            {
+              "value": "12.0",
+              "count": 4,
+              "ratio": 0.0008
+            },
+            {
+              "value": "15.0",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "19.0",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "13.0",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "14.0",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "product_weight_g",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 825,
+          "min": 0.0,
+          "max": 30000.0,
+          "mean": 2329.5384
+        },
+        {
+          "name": "product_length_cm",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 92,
+          "min": 11.0,
+          "max": 105.0,
+          "mean": 30.6836
+        },
+        {
+          "name": "product_height_cm",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 91,
+          "min": 2.0,
+          "max": 105.0,
+          "mean": 16.6918
+        },
+        {
+          "name": "product_width_cm",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 73,
+          "min": 9.0,
+          "max": 100.0,
+          "mean": 22.9686
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_products_product_id",
+          "columns": [
+            "product_id"
+          ],
+          "unique": false
+        }
+      ],
+      "sample_rows": [
+        {
+          "product_id": "c388aa3cdd554588ebcc869156381ba3",
+          "product_category_name": "esporte_lazer",
+          "product_name_lenght": 46.0,
+          "product_description_lenght": 463.0,
+          "product_photos_qty": 2.0,
+          "product_weight_g": 300.0,
+          "product_length_cm": 35.0,
+          "product_height_cm": 4.0,
+          "product_width_cm": 25.0
+        },
+        {
+          "product_id": "665fa52751d42dabaebad0435662fe13",
+          "product_category_name": "cool_stuff",
+          "product_name_lenght": 50.0,
+          "product_description_lenght": 106.0,
+          "product_photos_qty": 1.0,
+          "product_weight_g": 525.0,
+          "product_length_cm": 15.0,
+          "product_height_cm": 29.0,
+          "product_width_cm": 33.0
+        },
+        {
+          "product_id": "bf16de726d9f702aee68610fe171d70e",
+          "product_category_name": "consoles_games",
+          "product_name_lenght": 28.0,
+          "product_description_lenght": 96.0,
+          "product_photos_qty": 4.0,
+          "product_weight_g": 175.0,
+          "product_length_cm": 25.0,
+          "product_height_cm": 3.0,
+          "product_width_cm": 19.0
+        }
+      ],
+      "text": "## products（表，32,951 行，采样 5,000）\n- product_id · TEXT · 空 0.0% · 基数 5,000\n- product_category_name · TEXT · 空 1.9% · 基数 68\n- product_name_lenght · REAL · 空 1.9% · 基数 56 · 范围 9.0 ~ 69.0\n- product_description_lenght · REAL · 空 1.9% · 基数 1,722 · 范围 15.0 ~ 3963.0\n- product_photos_qty · REAL · 空 1.9% · 基数 16 · 取值：1.0 51.0%、2.0 19.7%、3.0 10.8%、4.0 7.6%、5.0 5.0%、6.0 3.4%、7.0 1.1%、8.0 0.5%\n- product_weight_g · REAL · 空 0.0% · 基数 825 · 范围 0.0 ~ 30000.0\n- product_length_cm · REAL · 空 0.0% · 基数 92 · 范围 11.0 ~ 105.0\n- product_height_cm · REAL · 空 0.0% · 基数 91 · 范围 2.0 ~ 105.0\n- product_width_cm · REAL · 空 0.0% · 基数 73 · 范围 9.0 ~ 100.0\n样例行：{'product_id': 'c388aa3cdd554588ebcc869156381ba3', 'product_category_name': 'esporte_lazer', 'product_name_lenght': 46.0, 'product_description_lenght': 463.0, 'product_photos_qty': 2.0, 'product_weight_g': 300.0, 'product_length_cm': 35.0, 'product_height_cm': 4.0, 'product_width_cm': 25.0}"
+    },
+    {
+      "name": "reviews",
+      "kind": "table",
+      "comment": "",
+      "row_count": 99224,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "review_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4995
+        },
+        {
+          "name": "order_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4998
+        },
+        {
+          "name": "review_score",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5,
+          "min": 1,
+          "max": 5,
+          "mean": 4.0924,
+          "top_values": [
+            {
+              "value": "5",
+              "count": 2855,
+              "ratio": 0.571
+            },
+            {
+              "value": "4",
+              "count": 1008,
+              "ratio": 0.2016
+            },
+            {
+              "value": "1",
+              "count": 553,
+              "ratio": 0.1106
+            },
+            {
+              "value": "3",
+              "count": 434,
+              "ratio": 0.0868
+            },
+            {
+              "value": "2",
+              "count": 150,
+              "ratio": 0.03
+            }
+          ]
+        },
+        {
+          "name": "review_comment_title",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.8816,
+          "null_count": 4408,
+          "cardinality": 359
+        },
+        {
+          "name": "review_comment_message",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.5928,
+          "null_count": 2964,
+          "cardinality": 1946
+        },
+        {
+          "name": "review_creation_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 524,
+          "min": "2016-10-18T00:00:00",
+          "max": "2018-08-31T00:00:00",
+          "time": true
+        },
+        {
+          "name": "review_answer_timestamp",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4995,
+          "min": "2016-10-24T13:43:09",
+          "max": "2018-10-21T23:03:07",
+          "time": true
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "idx_reviews_order_id",
+          "columns": [
+            "order_id"
+          ],
+          "unique": false
+        }
+      ],
+      "sample_rows": [
+        {
+          "review_id": "ca657281f3128587871b12ec934ecbb8",
+          "order_id": "a6b52290e2cab59e8e7c8382eef9e523",
+          "review_score": 5,
+          "review_comment_title": "Super recomendo!!!",
+          "review_comment_message": "Chegou no prazo e com qualidade!!",
+          "review_creation_date": "2018-05-01 00:00:00",
+          "review_answer_timestamp": "2018-05-01 23:16:48"
+        },
+        {
+          "review_id": "07e385a690072bdf90e3ee7a12e31e37",
+          "order_id": "010d14f76a229c295260e4ca4744acc7",
+          "review_score": 5,
+          "review_comment_title": null,
+          "review_comment_message": null,
+          "review_creation_date": "2017-12-19 00:00:00",
+          "review_answer_timestamp": "2017-12-20 00:50:14"
+        },
+        {
+          "review_id": "217c82e96cff6b77a652bc921b7b7261",
+          "order_id": "494fa4e20c0a57c2f565a2d43a41462b",
+          "review_score": 2,
+          "review_comment_title": "Produto Ruim",
+          "review_comment_message": "Relógio com Defeito",
+          "review_creation_date": "2018-06-29 00:00:00",
+          "review_answer_timestamp": "2018-07-03 19:55:12"
+        }
+      ],
+      "text": "## reviews（表，99,224 行，采样 5,000）\n- review_id · TEXT · 空 0.0% · 基数 4,995\n- order_id · TEXT · 空 0.0% · 基数 4,998\n- review_score · INTEGER · 空 0.0% · 基数 5 · 取值：5 57.1%、4 20.2%、1 11.1%、3 8.7%、2 3.0%\n- review_comment_title · TEXT · 空 88.2% · 基数 359\n- review_comment_message · TEXT · 空 59.3% · 基数 1,946\n- review_creation_date · TEXT · 空 0.0% · 基数 524 · 范围 2016-10-18T00:00:00 ~ 2018-08-31T00:00:00\n- review_answer_timestamp · TEXT · 空 0.0% · 基数 4,995 · 范围 2016-10-24T13:43:09 ~ 2018-10-21T23:03:07\n样例行：{'review_id': 'ca657281f3128587871b12ec934ecbb8', 'order_id': 'a6b52290e2cab59e8e7c8382eef9e523', 'review_score': 5, 'review_comment_title': 'Super recomendo!!!', 'review_comment_message': 'Chegou no prazo e com qualidade!!', 'review_creation_date': '2018-05-01 00:00:00', 'review_answer_timestamp': "
+    },
+    {
+      "name": "sellers",
+      "kind": "table",
+      "comment": "",
+      "row_count": 3095,
+      "sampled": false,
+      "sampled_rows": 3095,
+      "columns": [
+        {
+          "name": "seller_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 3095
+        },
+        {
+          "name": "seller_zip_code_prefix",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": true
+        },
+        {
+          "name": "seller_city",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 611
+        },
+        {
+          "name": "seller_state",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 23,
+          "top_values": [
+            {
+              "value": "SP",
+              "count": 1849,
+              "ratio": 0.5974
+            },
+            {
+              "value": "PR",
+              "count": 349,
+              "ratio": 0.1128
+            },
+            {
+              "value": "MG",
+              "count": 244,
+              "ratio": 0.0788
+            },
+            {
+              "value": "SC",
+              "count": 190,
+              "ratio": 0.0614
+            },
+            {
+              "value": "RJ",
+              "count": 171,
+              "ratio": 0.0553
+            },
+            {
+              "value": "RS",
+              "count": 129,
+              "ratio": 0.0417
+            },
+            {
+              "value": "GO",
+              "count": 40,
+              "ratio": 0.0129
+            },
+            {
+              "value": "DF",
+              "count": 30,
+              "ratio": 0.0097
+            },
+            {
+              "value": "ES",
+              "count": 23,
+              "ratio": 0.0074
+            },
+            {
+              "value": "BA",
+              "count": 19,
+              "ratio": 0.0061
+            },
+            {
+              "value": "CE",
+              "count": 13,
+              "ratio": 0.0042
+            },
+            {
+              "value": "PE",
+              "count": 9,
+              "ratio": 0.0029
+            },
+            {
+              "value": "PB",
+              "count": 6,
+              "ratio": 0.0019
+            },
+            {
+              "value": "RN",
+              "count": 5,
+              "ratio": 0.0016
+            },
+            {
+              "value": "MS",
+              "count": 5,
+              "ratio": 0.0016
+            },
+            {
+              "value": "MT",
+              "count": 4,
+              "ratio": 0.0013
+            },
+            {
+              "value": "RO",
+              "count": 2,
+              "ratio": 0.0006
+            },
+            {
+              "value": "SE",
+              "count": 2,
+              "ratio": 0.0006
+            },
+            {
+              "value": "AC",
+              "count": 1,
+              "ratio": 0.0003
+            },
+            {
+              "value": "PI",
+              "count": 1,
+              "ratio": 0.0003
+            }
+          ]
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [],
+      "sample_rows": [
+        {
+          "seller_id": "3442f8959a84dea7ee197c632cb2df15",
+          "seller_city": "campinas",
+          "seller_state": "SP"
+        },
+        {
+          "seller_id": "d1b65fc7debc3361ea86b5f14c68d2e2",
+          "seller_city": "mogi guacu",
+          "seller_state": "SP"
+        },
+        {
+          "seller_id": "ce3ad9de960102d0677a81f5d0bb7b2d",
+          "seller_city": "rio de janeiro",
+          "seller_state": "RJ"
+        }
+      ],
+      "text": "## sellers（表，3,095 行，全量）\n- seller_id · TEXT · 空 0.0% · 基数 3,095\n- seller_city · TEXT · 空 0.0% · 基数 611\n- seller_state · TEXT · 空 0.0% · 基数 23 · 取值：SP 59.7%、PR 11.3%、MG 7.9%、SC 6.1%、RJ 5.5%、RS 4.2%、GO 1.3%、DF 1.0%\n- 已隐藏 1 个敏感列\n样例行：{'seller_id': '3442f8959a84dea7ee197c632cb2df15', 'seller_city': 'campinas', 'seller_state': 'SP'}"
+    },
+    {
+      "name": "order_item_metrics",
+      "kind": "view",
+      "comment": "",
+      "row_count": 112650,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4973
+        },
+        {
+          "name": "order_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 10,
+          "min": 1,
+          "max": 20,
+          "mean": 1.1938,
+          "top_values": [
+            {
+              "value": "1",
+              "count": 4373,
+              "ratio": 0.8746
+            },
+            {
+              "value": "2",
+              "count": 439,
+              "ratio": 0.0878
+            },
+            {
+              "value": "3",
+              "count": 112,
+              "ratio": 0.0224
+            },
+            {
+              "value": "4",
+              "count": 43,
+              "ratio": 0.0086
+            },
+            {
+              "value": "5",
+              "count": 18,
+              "ratio": 0.0036
+            },
+            {
+              "value": "6",
+              "count": 6,
+              "ratio": 0.0012
+            },
+            {
+              "value": "7",
+              "count": 4,
+              "ratio": 0.0008
+            },
+            {
+              "value": "10",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "8",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "20",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "product_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 3691
+        },
+        {
+          "name": "seller_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1191
+        },
+        {
+          "name": "price",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1279,
+          "min": 1.2,
+          "max": 2350.0,
+          "mean": 115.5726
+        },
+        {
+          "name": "freight_value",
+          "type": "REAL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1910,
+          "min": 0.0,
+          "max": 314.02,
+          "mean": 19.8671
+        },
+        {
+          "name": "product_category",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0134,
+          "null_count": 67,
+          "cardinality": 68
+        },
+        {
+          "name": "order_status",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5,
+          "top_values": [
+            {
+              "value": "delivered",
+              "count": 4884,
+              "ratio": 0.9768
+            },
+            {
+              "value": "shipped",
+              "count": 58,
+              "ratio": 0.0116
+            },
+            {
+              "value": "canceled",
+              "count": 22,
+              "ratio": 0.0044
+            },
+            {
+              "value": "processing",
+              "count": 21,
+              "ratio": 0.0042
+            },
+            {
+              "value": "invoiced",
+              "count": 15,
+              "ratio": 0.003
+            }
+          ]
+        },
+        {
+          "name": "order_purchase_timestamp",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4973,
+          "min": "2016-10-04T22:15:11",
+          "max": "2018-08-29T08:46:11",
+          "time": true
+        },
+        {
+          "name": "order_delivered_customer_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0232,
+          "null_count": 116,
+          "cardinality": 4857,
+          "min": "2016-10-13T15:49:48",
+          "max": "2018-10-17T13:22:46",
+          "time": true
+        },
+        {
+          "name": "review_score",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0094,
+          "null_count": 47,
+          "cardinality": 7,
+          "min": 1.0,
+          "max": 5.0,
+          "mean": 4.0278,
+          "top_values": [
+            {
+              "value": "5.0",
+              "count": 2788,
+              "ratio": 0.5629
+            },
+            {
+              "value": "4.0",
+              "count": 955,
+              "ratio": 0.1928
+            },
+            {
+              "value": "1.0",
+              "count": 653,
+              "ratio": 0.1318
+            },
+            {
+              "value": "3.0",
+              "count": 414,
+              "ratio": 0.0836
+            },
+            {
+              "value": "2.0",
+              "count": 138,
+              "ratio": 0.0279
+            },
+            {
+              "value": "4.5",
+              "count": 3,
+              "ratio": 0.0006
+            },
+            {
+              "value": "2.5",
+              "count": 2,
+              "ratio": 0.0004
+            }
+          ]
+        },
+        {
+          "name": "delivery_days",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0232,
+          "null_count": 116,
+          "cardinality": 432,
+          "min": 1.0,
+          "max": 194.0,
+          "mean": 12.5105
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [],
+      "sample_rows": [
+        {
+          "order_id": "730829b3aeb0e111d1d9bcb2b04c3179",
+          "order_item_id": 1,
+          "product_id": "159e7e73295b609960c0797eb64b3d39",
+          "seller_id": "a420f60ff1aa9acc80d0e42959f2b313",
+          "price": 139.0,
+          "freight_value": 8.23,
+          "product_category": "pet_shop",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2017-08-21 07:17:42",
+          "order_delivered_customer_date": "2017-08-22 20:22:21",
+          "review_score": 5.0,
+          "delivery_days": 1.5
+        },
+        {
+          "order_id": "82e92636cb6064e36f4d3cfc7cfb6655",
+          "order_item_id": 1,
+          "product_id": "4c1e109ecdf58453de365d217cefa64c",
+          "seller_id": "4e922959ae960d389249c378d1c939f5",
+          "price": 120.0,
+          "freight_value": 16.6,
+          "product_category": "pet_shop",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2017-08-09 14:03:32",
+          "order_delivered_customer_date": "2017-08-24 20:25:59",
+          "review_score": 4.0,
+          "delivery_days": 15.3
+        },
+        {
+          "order_id": "3a1ce8f7e9dfdcc0446a9f29f1457f52",
+          "order_item_id": 1,
+          "product_id": "e7cc48a9daff5436f63d3aad9426f28b",
+          "seller_id": "53243585a1d6dc2643021fd1853d8905",
+          "price": 199.0,
+          "freight_value": 25.74,
+          "product_category": "telephony",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2018-08-12 17:46:39",
+          "order_delivered_customer_date": "2018-08-20 22:56:38",
+          "review_score": 5.0,
+          "delivery_days": 8.2
+        }
+      ],
+      "text": "## order_item_metrics（视图，112,650 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 4,973\n- order_item_id · INTEGER · 空 0.0% · 基数 10 · 取值：1 87.5%、2 8.8%、3 2.2%、4 0.9%、5 0.4%、6 0.1%、7 0.1%、10 0.0%\n- product_id · TEXT · 空 0.0% · 基数 3,691\n- seller_id · TEXT · 空 0.0% · 基数 1,191\n- price · REAL · 空 0.0% · 基数 1,279 · 范围 1.2 ~ 2350.0\n- freight_value · REAL · 空 0.0% · 基数 1,910 · 范围 0.0 ~ 314.02\n- product_category · NULL · 空 1.3% · 基数 68\n- order_status · TEXT · 空 0.0% · 基数 5 · 取值：delivered 97.7%、shipped 1.2%、canceled 0.4%、processing 0.4%、invoiced 0.3%\n- order_purchase_timestamp · TEXT · 空 0.0% · 基数 4,973 · 范围 2016-10-04T22:15:11 ~ 2018-08-29T08:46:11\n- order_delivered_customer_date · TEXT · 空 2.3% · 基数 4,857 · 范围 2016-10-13T15:49:48 ~ 2018-10-17T13:22:46\n- review_score · NULL · 空 0.9% · 基数 7 · 取值：5.0 56.3%、4.0 19.3%、1.0 13.2%、3.0 8.4%、2.0 2.8%、4.5 0.1%、2.5 0.0%\n- delivery_days · NULL · 空 2.3% · 基数 432 · 范围 1.0 ~ 194.0\n样例行：{'order_id': '730829b3aeb0e111d1d9bcb2b04c3179', 'order_item_id': 1, 'product_id': '159e7e73295b609960c0797eb64b3d39', 'seller_id': 'a420f60ff1aa9acc80d0e42959f2b313', 'price': 139.0, 'freight_value': 8.23, 'product_category': 'pet_shop', 'order_status': 'delivered', 'order_purchase_timestamp': '201"
+    },
+    {
+      "name": "order_metrics",
+      "kind": "view",
+      "comment": "",
+      "row_count": 99441,
+      "sampled": true,
+      "sampled_rows": 5000,
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5000
+        },
+        {
+          "name": "order_status",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 7,
+          "top_values": [
+            {
+              "value": "delivered",
+              "count": 4877,
+              "ratio": 0.9754
+            },
+            {
+              "value": "shipped",
+              "count": 50,
+              "ratio": 0.01
+            },
+            {
+              "value": "canceled",
+              "count": 31,
+              "ratio": 0.0062
+            },
+            {
+              "value": "unavailable",
+              "count": 20,
+              "ratio": 0.004
+            },
+            {
+              "value": "invoiced",
+              "count": 14,
+              "ratio": 0.0028
+            },
+            {
+              "value": "processing",
+              "count": 6,
+              "ratio": 0.0012
+            },
+            {
+              "value": "created",
+              "count": 2,
+              "ratio": 0.0004
+            }
+          ]
+        },
+        {
+          "name": "order_purchase_timestamp",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 4998,
+          "min": "2016-10-04T12:06:11",
+          "max": "2018-09-03T18:45:34",
+          "time": true
+        },
+        {
+          "name": "order_approved_at",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.002,
+          "null_count": 10,
+          "cardinality": 4963,
+          "min": "2016-10-04T12:25:20",
+          "max": "2018-08-29T14:30:23",
+          "time": true
+        },
+        {
+          "name": "order_delivered_customer_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0246,
+          "null_count": 123,
+          "cardinality": 4874,
+          "min": "2016-10-13T15:49:48",
+          "max": "2018-09-10T22:38:43",
+          "time": true
+        },
+        {
+          "name": "order_estimated_delivery_date",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 405,
+          "min": "2016-11-24T00:00:00",
+          "max": "2018-10-03T00:00:00",
+          "time": true
+        },
+        {
+          "name": "customer_city",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 1157
+        },
+        {
+          "name": "customer_state",
+          "type": "TEXT",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 27,
+          "top_values": [
+            {
+              "value": "SP",
+              "count": 2067,
+              "ratio": 0.4134
+            },
+            {
+              "value": "RJ",
+              "count": 626,
+              "ratio": 0.1252
+            },
+            {
+              "value": "MG",
+              "count": 620,
+              "ratio": 0.124
+            },
+            {
+              "value": "PR",
+              "count": 276,
+              "ratio": 0.0552
+            },
+            {
+              "value": "RS",
+              "count": 269,
+              "ratio": 0.0538
+            },
+            {
+              "value": "SC",
+              "count": 190,
+              "ratio": 0.038
+            },
+            {
+              "value": "BA",
+              "count": 171,
+              "ratio": 0.0342
+            },
+            {
+              "value": "GO",
+              "count": 115,
+              "ratio": 0.023
+            },
+            {
+              "value": "ES",
+              "count": 92,
+              "ratio": 0.0184
+            },
+            {
+              "value": "PE",
+              "count": 91,
+              "ratio": 0.0182
+            },
+            {
+              "value": "DF",
+              "count": 86,
+              "ratio": 0.0172
+            },
+            {
+              "value": "CE",
+              "count": 68,
+              "ratio": 0.0136
+            },
+            {
+              "value": "PA",
+              "count": 51,
+              "ratio": 0.0102
+            },
+            {
+              "value": "MT",
+              "count": 40,
+              "ratio": 0.008
+            },
+            {
+              "value": "MS",
+              "count": 35,
+              "ratio": 0.007
+            },
+            {
+              "value": "PI",
+              "count": 33,
+              "ratio": 0.0066
+            },
+            {
+              "value": "PB",
+              "count": 33,
+              "ratio": 0.0066
+            },
+            {
+              "value": "MA",
+              "count": 31,
+              "ratio": 0.0062
+            },
+            {
+              "value": "RN",
+              "count": 30,
+              "ratio": 0.006
+            },
+            {
+              "value": "SE",
+              "count": 23,
+              "ratio": 0.0046
+            }
+          ]
+        },
+        {
+          "name": "payment_value",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 3963,
+          "min": 0.0,
+          "max": 3184.34,
+          "mean": 152.3925
+        },
+        {
+          "name": "payment_type",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 5,
+          "top_values": [
+            {
+              "value": "credit_card",
+              "count": 3702,
+              "ratio": 0.7404
+            },
+            {
+              "value": "boleto",
+              "count": 1008,
+              "ratio": 0.2016
+            },
+            {
+              "value": "voucher",
+              "count": 212,
+              "ratio": 0.0424
+            },
+            {
+              "value": "debit_card",
+              "count": 77,
+              "ratio": 0.0154
+            },
+            {
+              "value": "not_defined",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "payment_installments",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0,
+          "null_count": 0,
+          "cardinality": 16,
+          "min": 1,
+          "max": 24,
+          "mean": 2.8386,
+          "top_values": [
+            {
+              "value": "1",
+              "count": 2510,
+              "ratio": 0.502
+            },
+            {
+              "value": "2",
+              "count": 636,
+              "ratio": 0.1272
+            },
+            {
+              "value": "3",
+              "count": 490,
+              "ratio": 0.098
+            },
+            {
+              "value": "4",
+              "count": 348,
+              "ratio": 0.0696
+            },
+            {
+              "value": "10",
+              "count": 250,
+              "ratio": 0.05
+            },
+            {
+              "value": "5",
+              "count": 247,
+              "ratio": 0.0494
+            },
+            {
+              "value": "8",
+              "count": 212,
+              "ratio": 0.0424
+            },
+            {
+              "value": "6",
+              "count": 186,
+              "ratio": 0.0372
+            },
+            {
+              "value": "7",
+              "count": 74,
+              "ratio": 0.0148
+            },
+            {
+              "value": "9",
+              "count": 35,
+              "ratio": 0.007
+            },
+            {
+              "value": "12",
+              "count": 3,
+              "ratio": 0.0006
+            },
+            {
+              "value": "11",
+              "count": 3,
+              "ratio": 0.0006
+            },
+            {
+              "value": "15",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "13",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "20",
+              "count": 1,
+              "ratio": 0.0002
+            },
+            {
+              "value": "24",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "review_score",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.008,
+          "null_count": 40,
+          "cardinality": 8,
+          "min": 1.0,
+          "max": 5.0,
+          "mean": 4.0976,
+          "top_values": [
+            {
+              "value": "5.0",
+              "count": 2877,
+              "ratio": 0.58
+            },
+            {
+              "value": "4.0",
+              "count": 940,
+              "ratio": 0.1895
+            },
+            {
+              "value": "1.0",
+              "count": 554,
+              "ratio": 0.1117
+            },
+            {
+              "value": "3.0",
+              "count": 432,
+              "ratio": 0.0871
+            },
+            {
+              "value": "2.0",
+              "count": 149,
+              "ratio": 0.03
+            },
+            {
+              "value": "4.5",
+              "count": 5,
+              "ratio": 0.001
+            },
+            {
+              "value": "2.5",
+              "count": 2,
+              "ratio": 0.0004
+            },
+            {
+              "value": "3.5",
+              "count": 1,
+              "ratio": 0.0002
+            }
+          ]
+        },
+        {
+          "name": "review_comment_title",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.8832,
+          "null_count": 4416,
+          "cardinality": 365
+        },
+        {
+          "name": "review_comment_message",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.6008,
+          "null_count": 3004,
+          "cardinality": 1908
+        },
+        {
+          "name": "delivery_days",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0246,
+          "null_count": 123,
+          "cardinality": 433,
+          "min": 0.9,
+          "max": 167.6,
+          "mean": 12.6383
+        },
+        {
+          "name": "delivery_delay_days",
+          "type": "NULL",
+          "nullable": true,
+          "default": null,
+          "comment": "",
+          "primary_key": false,
+          "foreign_key": null,
+          "sensitive": false,
+          "null_rate": 0.0246,
+          "null_count": 123,
+          "cardinality": 477,
+          "min": -77.2,
+          "max": 138.6,
+          "mean": -11.0937
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [],
+      "sample_rows": [
+        {
+          "order_id": "ea2c93fbb3cf79edecd5f993fe362464",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2018-06-06 20:01:45",
+          "order_approved_at": "2018-06-06 20:15:21",
+          "order_delivered_customer_date": "2018-06-20 17:19:43",
+          "order_estimated_delivery_date": "2018-07-25 00:00:00",
+          "customer_city": "santa quiteria",
+          "customer_state": "CE",
+          "payment_value": 457.64,
+          "payment_type": "credit_card",
+          "payment_installments": 3,
+          "review_score": 5.0,
+          "review_comment_title": null,
+          "review_comment_message": null,
+          "delivery_days": 13.9,
+          "delivery_delay_days": -34.3
+        },
+        {
+          "order_id": "da16683d5e9f82e544d3c87d79a74a4a",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2017-11-24 11:01:15",
+          "order_approved_at": "2017-11-24 13:14:40",
+          "order_delivered_customer_date": "2017-12-04 19:38:56",
+          "order_estimated_delivery_date": "2017-12-15 00:00:00",
+          "customer_city": "sao paulo",
+          "customer_state": "SP",
+          "payment_value": 72.05,
+          "payment_type": "credit_card",
+          "payment_installments": 2,
+          "review_score": 5.0,
+          "review_comment_title": null,
+          "review_comment_message": null,
+          "delivery_days": 10.4,
+          "delivery_delay_days": -10.2
+        },
+        {
+          "order_id": "653fb84a9e7359c05777a5332a48a876",
+          "order_status": "delivered",
+          "order_purchase_timestamp": "2017-07-21 06:06:25",
+          "order_approved_at": "2017-07-25 03:43:51",
+          "order_delivered_customer_date": "2017-07-31 18:45:37",
+          "order_estimated_delivery_date": "2017-08-14 00:00:00",
+          "customer_city": "rio de janeiro",
+          "customer_state": "RJ",
+          "payment_value": 84.23,
+          "payment_type": "boleto",
+          "payment_installments": 1,
+          "review_score": 4.0,
+          "review_comment_title": null,
+          "review_comment_message": null,
+          "delivery_days": 10.5,
+          "delivery_delay_days": -13.2
+        }
+      ],
+      "text": "## order_metrics（视图，99,441 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 5,000\n- order_status · TEXT · 空 0.0% · 基数 7 · 取值：delivered 97.5%、shipped 1.0%、canceled 0.6%、unavailable 0.4%、invoiced 0.3%、processing 0.1%、created 0.0%\n- order_purchase_timestamp · TEXT · 空 0.0% · 基数 4,998 · 范围 2016-10-04T12:06:11 ~ 2018-09-03T18:45:34\n- order_approved_at · TEXT · 空 0.2% · 基数 4,963 · 范围 2016-10-04T12:25:20 ~ 2018-08-29T14:30:23\n- order_delivered_customer_date · TEXT · 空 2.5% · 基数 4,874 · 范围 2016-10-13T15:49:48 ~ 2018-09-10T22:38:43\n- order_estimated_delivery_date · TEXT · 空 0.0% · 基数 405 · 范围 2016-11-24T00:00:00 ~ 2018-10-03T00:00:00\n- customer_city · TEXT · 空 0.0% · 基数 1,157\n- customer_state · TEXT · 空 0.0% · 基数 27 · 取值：SP 41.3%、RJ 12.5%、MG 12.4%、PR 5.5%、RS 5.4%、SC 3.8%、BA 3.4%、GO 2.3%\n- payment_value · NULL · 空 0.0% · 基数 3,963 · 范围 0.0 ~ 3184.34\n- payment_type · NULL · 空 0.0% · 基数 5 · 取值：credit_card 74.0%、boleto 20.2%、voucher 4.2%、debit_card 1.5%、not_defined 0.0%\n- payment_installments · NULL · 空 0.0% · 基数 16 · 取值：1 50.2%、2 12.7%、3 9.8%、4 7.0%、10 5.0%、5 4.9%、8 4.2%、6 3.7%\n- review_score · NULL · 空 0.8% · 基数 8 · 取值：5.0 58.0%、4.0 18.9%、1.0 11.2%、3.0 8.7%、2.0 3.0%、4.5 0.1%、2.5 0.0%、3.5 0.0%\n- review_comment_title · NULL · 空 88.3% · 基数 365\n- review_comment_message · NULL · 空 60.1% · 基数 1,908\n- delivery_days · NULL · 空 2.5% · 基数 433 · 范围 0.9 ~ 167.6\n- delivery_delay_days · NULL · 空 2.5% · 基数 477 · 范围 -77.2 ~ 138.6\n样例行：{'order_id': 'ea2c93fbb3cf79edecd5f993fe362464', 'order_status': 'delivered', 'order_purchase_timestamp': '2018-06-06 20:01:45', 'order_approved_at': '2018-06-06 20:15:21', 'order_delivered_customer_date': '2018-06-20 17:19:43', 'order_estimated_delivery_date': '2018-07-25 00:00:00', 'customer_city'"
+    }
+  ],
+  "text": "# 数据库画像：olist（sqlite 3.54.1）\n业务域：巴西电商 Olist：订单、商品、卖家、支付、评价\n对象：8 张表、2 个视图；画像时间 2026-11-23T14:40:07+08:00\n说明：以下内容由程序自动画像，口径仍需人工确认（见 glossary_candidates.json）。\n\n## category_translation（表，71 行，全量）\n- product_category_name · TEXT · 空 0.0% · 基数 71\n- product_category_name_english · TEXT · 空 0.0% · 基数 71\n样例行：{'product_category_name': 'beleza_saude', 'product_category_name_english': 'health_beauty'}\n\n## customers（表，99,441 行，采样 5,000）\n- customer_id · TEXT · 空 0.0% · 基数 5,000\n- customer_unique_id · TEXT · 空 0.0% · 基数 4,993\n- customer_city · TEXT · 空 0.0% · 基数 1,103\n- customer_state · TEXT · 空 0.0% · 基数 27 · 取值：SP 41.4%、RJ 13.2%、MG 12.0%、RS 5.7%、PR 4.8%、SC 3.8%、BA 3.2%、DF 2.2%\n- 已隐藏 1 个敏感列\n样例行：{'customer_id': 'ce40c9a92219c8eb3e2e44465e233a7a', 'customer_unique_id': '9c193d633d4bf351ce01f83404a8f9d8', 'customer_city': 'salvador', 'customer_state': 'BA'}\n\n## order_items（表，112,650 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 4,952\n- order_item_id · INTEGER · 空 0.0% · 基数 13 · 取值：1 86.5%、2 9.7%、3 2.2%、4 0.7%、5 0.4%、6 0.3%、7 0.0%、13 0.0%\n- product_id · TEXT · 空 0.0% · 基数 3,691\n- seller_id · TEXT · 空 0.0% · 基数 1,207\n- shipping_limit_date · TEXT · 空 0.0% · 基数 4,930 · 范围 2016-10-09T03:10:59 ~ 2018-09-05T20:10:21\n- price · REAL · 空 0.0% · 基数 1,332 · 范围 0.85 ~ 3549.0\n- freight_value · REAL · 空 0.0% · 基数 1,930 · 范围 0.0 ~ 321.46\n样例行：{'order_id': '870335b5a5bfbeaf4c307deb62e63ef5', 'order_item_id': 1, 'product_id': 'b60f6bba923daf524e87691951512e1a', 'seller_id': 'acce39e832338debb07b02385cde5967', 'shipping_limit_date': '2018-05-17 17:29:30', 'price': 79.8, 'freight_value': 18.44}\n\n## order_payments（表，103,886 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 4,971\n- payment_sequential · INTEGER · 空 0.0% · 基数 13 · 取值：1 96.1%、2 2.7%、3 0.4%、4 0.2%、6 0.2%、5 0.2%、8 0.1%、10 0.1%\n- payment_type · TEXT · 空 0.0% · 基数 4 · 取值：credit_card 73.5%、boleto 19.9%、voucher 5.4%、debit_card 1.2%\n- payment_installments · INTEGER · 空 0.0% · 基数 17 · 取值：1 50.2%、2 11.8%、3 10.3%、4 6.6%、10 5.9%、5 5.0%、8 4.5%、6 3.8%\n- payment_value · REAL · 空 0.0% · 基数 4,044 · 范围 0.01 ~ 6726.66\n样例行：{'order_id': 'a4cfd47a44ceac0a7ebb64dd03f2a4a6', 'payment_sequential': 1, 'payment_type': 'boleto', 'payment_installments': 1, 'payment_value': 100.5}\n\n## orders（表，99,441 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 5,000\n- customer_id · TEXT · 空 0.0% · 基数 5,000\n- order_status · TEXT · 空 0.0% · 基数 7 · 取值：delivered 97.6%、shipped 1.0%、unavailable 0.4%、processing 0.3%、canceled 0.3%、invoiced 0.3%、created 0.0%\n- order_purchase_timestamp · TEXT · 空 0.0% · 基数 4,998 · 范围 2016-10-03T21:01:41 ~ 2018-09-03T14:14:25\n- order_approved_at · TEXT · 空 0.1% · 基数 4,961 · 范围 2016-10-04T10:18:57 ~ 2018-08-29T10:35:16\n- order_delivered_carrier_date · TEXT · 空 1.4% · 基数 4,858 · 范围 2016-10-10T15:44:09 ~ 2018-08-29T19:57:00\n- order_delivered_customer_date · TEXT · 空 2.4% · 基数 4,877 · 范围 2016-10-14T09:09:13 ~ 2018-09-21T15:55:02\n- order_estimated_delivery_date · TEXT · 空 0.0% · 基数 403 · 范围 2016-11-25T00:00:00 ~ 2018-10-01T00:00:00\n样例行：{'order_id': 'b2c320c0cf7961caecc4a7612d3f8ece', 'customer_id': '1efa2c518f4d9d5e7e98f4d20aff1f7c', 'order_status': 'delivered', 'order_purchase_timestamp': '2018-06-24 18:55:53', 'order_approved_at': '2018-06-26 05:13:00', 'order_delivered_carrier_date': '2018-06-27 09:41:00', 'order_delivered_cust\n\n## products（表，32,951 行，采样 5,000）\n- product_id · TEXT · 空 0.0% · 基数 5,000\n- product_category_name · TEXT · 空 1.9% · 基数 68\n- product_name_lenght · REAL · 空 1.9% · 基数 56 · 范围 9.0 ~ 69.0\n- product_description_lenght · REAL · 空 1.9% · 基数 1,722 · 范围 15.0 ~ 3963.0\n- product_photos_qty · REAL · 空 1.9% · 基数 16 · 取值：1.0 51.0%、2.0 19.7%、3.0 10.8%、4.0 7.6%、5.0 5.0%、6.0 3.4%、7.0 1.1%、8.0 0.5%\n- product_weight_g · REAL · 空 0.0% · 基数 825 · 范围 0.0 ~ 30000.0\n- product_length_cm · REAL · 空 0.0% · 基数 92 · 范围 11.0 ~ 105.0\n- product_height_cm · REAL · 空 0.0% · 基数 91 · 范围 2.0 ~ 105.0\n- product_width_cm · REAL · 空 0.0% · 基数 73 · 范围 9.0 ~ 100.0\n样例行：{'product_id': 'c388aa3cdd554588ebcc869156381ba3', 'product_category_name': 'esporte_lazer', 'product_name_lenght': 46.0, 'product_description_lenght': 463.0, 'product_photos_qty': 2.0, 'product_weight_g': 300.0, 'product_length_cm': 35.0, 'product_height_cm': 4.0, 'product_width_cm': 25.0}\n\n## reviews（表，99,224 行，采样 5,000）\n- review_id · TEXT · 空 0.0% · 基数 4,995\n- order_id · TEXT · 空 0.0% · 基数 4,998\n- review_score · INTEGER · 空 0.0% · 基数 5 · 取值：5 57.1%、4 20.2%、1 11.1%、3 8.7%、2 3.0%\n- review_comment_title · TEXT · 空 88.2% · 基数 359\n- review_comment_message · TEXT · 空 59.3% · 基数 1,946\n- review_creation_date · TEXT · 空 0.0% · 基数 524 · 范围 2016-10-18T00:00:00 ~ 2018-08-31T00:00:00\n- review_answer_timestamp · TEXT · 空 0.0% · 基数 4,995 · 范围 2016-10-24T13:43:09 ~ 2018-10-21T23:03:07\n样例行：{'review_id': 'ca657281f3128587871b12ec934ecbb8', 'order_id': 'a6b52290e2cab59e8e7c8382eef9e523', 'review_score': 5, 'review_comment_title': 'Super recomendo!!!', 'review_comment_message': 'Chegou no prazo e com qualidade!!', 'review_creation_date': '2018-05-01 00:00:00', 'review_answer_timestamp': \n\n## sellers（表，3,095 行，全量）\n- seller_id · TEXT · 空 0.0% · 基数 3,095\n- seller_city · TEXT · 空 0.0% · 基数 611\n- seller_state · TEXT · 空 0.0% · 基数 23 · 取值：SP 59.7%、PR 11.3%、MG 7.9%、SC 6.1%、RJ 5.5%、RS 4.2%、GO 1.3%、DF 1.0%\n- 已隐藏 1 个敏感列\n样例行：{'seller_id': '3442f8959a84dea7ee197c632cb2df15', 'seller_city': 'campinas', 'seller_state': 'SP'}\n\n## order_item_metrics（视图，112,650 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 4,973\n- order_item_id · INTEGER · 空 0.0% · 基数 10 · 取值：1 87.5%、2 8.8%、3 2.2%、4 0.9%、5 0.4%、6 0.1%、7 0.1%、10 0.0%\n- product_id · TEXT · 空 0.0% · 基数 3,691\n- seller_id · TEXT · 空 0.0% · 基数 1,191\n- price · REAL · 空 0.0% · 基数 1,279 · 范围 1.2 ~ 2350.0\n- freight_value · REAL · 空 0.0% · 基数 1,910 · 范围 0.0 ~ 314.02\n- product_category · NULL · 空 1.3% · 基数 68\n- order_status · TEXT · 空 0.0% · 基数 5 · 取值：delivered 97.7%、shipped 1.2%、canceled 0.4%、processing 0.4%、invoiced 0.3%\n- order_purchase_timestamp · TEXT · 空 0.0% · 基数 4,973 · 范围 2016-10-04T22:15:11 ~ 2018-08-29T08:46:11\n- order_delivered_customer_date · TEXT · 空 2.3% · 基数 4,857 · 范围 2016-10-13T15:49:48 ~ 2018-10-17T13:22:46\n- review_score · NULL · 空 0.9% · 基数 7 · 取值：5.0 56.3%、4.0 19.3%、1.0 13.2%、3.0 8.4%、2.0 2.8%、4.5 0.1%、2.5 0.0%\n- delivery_days · NULL · 空 2.3% · 基数 432 · 范围 1.0 ~ 194.0\n样例行：{'order_id': '730829b3aeb0e111d1d9bcb2b04c3179', 'order_item_id': 1, 'product_id': '159e7e73295b609960c0797eb64b3d39', 'seller_id': 'a420f60ff1aa9acc80d0e42959f2b313', 'price': 139.0, 'freight_value': 8.23, 'product_category': 'pet_shop', 'order_status': 'delivered', 'order_purchase_timestamp': '201\n\n## order_metrics（视图，99,441 行，采样 5,000）\n- order_id · TEXT · 空 0.0% · 基数 5,000\n- order_status · TEXT · 空 0.0% · 基数 7 · 取值：delivered 97.5%、shipped 1.0%、canceled 0.6%、unavailable 0.4%、invoiced 0.3%、processing 0.1%、created 0.0%\n- order_purchase_timestamp · TEXT · 空 0.0% · 基数 4,998 · 范围 2016-10-04T12:06:11 ~ 2018-09-03T18:45:34\n- order_approved_at · TEXT · 空 0.2% · 基数 4,963 · 范围 2016-10-04T12:25:20 ~ 2018-08-29T14:30:23\n- order_delivered_customer_date · TEXT · 空 2.5% · 基数 4,874 · 范围 2016-10-13T15:49:48 ~ 2018-09-10T22:38:43\n- order_estimated_delivery_date · TEXT · 空 0.0% · 基数 405 · 范围 2016-11-24T00:00:00 ~ 2018-10-03T00:00:00\n- customer_city · TEXT · 空 0.0% · 基数 1,157\n- customer_state · TEXT · 空 0.0% · 基数 27 · 取值：SP 41.3%、RJ 12.5%、MG 12.4%、PR 5.5%、RS 5.4%、SC 3.8%、BA 3.4%、GO 2.3%\n- payment_value · NULL · 空 0.0% · 基数 3,963 · 范围 0.0 ~ 3184.34\n- payment_type · NULL · 空 0.0% · 基数 5 · 取值：credit_card 74.0%、boleto 20.2%、voucher 4.2%、debit_card 1.5%、not_defined 0.0%\n- payment_installments · NULL · 空 0.0% · 基数 16 · 取值：1 50.2%、2 12.7%、3 9.8%、4 7.0%、10 5.0%、5 4.9%、8 4.2%、6 3.7%\n- review_score · NULL · 空 0.8% · 基数 8 · 取值：5.0 58.0%、4.0 18.9%、1.0 11.2%、3.0 8.7%、2.0 3.0%、4.5 0.1%、2.5 0.0%、3.5 0.0%\n- review_comment_title · NULL · 空 88.3% · 基数 365\n- review_comment_message · NULL · 空 60.1% · 基数 1,908\n- delivery_days · NULL · 空 2.5% · 基数 433 · 范围 0.9 ~ 167.6\n- delivery_delay_days · NULL · 空 2.5% · 基数 477 · 范围 -77.2 ~ 138.6\n样例行：{'order_id': 'ea2c93fbb3cf79edecd5f993fe362464', 'order_status': 'delivered', 'order_purchase_timestamp': '2018-06-06 20:01:45', 'order_approved_at': '2018-06-06 20:15:21', 'order_delivered_customer_date': '2018-06-20 17:19:43', 'order_estimated_delivery_date': '2018-07-25 00:00:00', 'customer_city'"
+}

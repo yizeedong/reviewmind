@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "dialect": "sqlite",
+  "capabilities": {
+    "cte": true,
+    "window": true,
+    "strftime": true,
+    "json": true,
+    "ilike": false,
+    "date_trunc": false
+  },
+  "fallbacks": {
+    "ilike": "用 LOWER(col) LIKE LOWER('%x%')",
+    "date_trunc": "用 strftime('%Y-%m', col) 或 substr(col,1,7)"
+  },
+  "identifier_quote": "\"",
+  "notes": [
+    "capabilities 是在本包生成时的真库上探的，换库要重建包",
+    "None 表示未探测（非 sqlite 后端），不要当成不支持"
+  ]
+}

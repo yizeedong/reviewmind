@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-from .coldstart import cold_start, confirm, to_glossary
+from .coldstart import cold_start, confirm, to_glossary, to_pack_glossary
 from .config import DataSource, RlsRule, dialect_of, normalize_url
 from .connector import Connector
 from .guard import UnsafeSql
@@ -260,10 +260,12 @@ def cmd_confirm(args) -> int:
 
 def cmd_export_glossary(args) -> int:
     data = json.loads(Path(args.file).read_text(encoding="utf-8"))
-    entries = to_glossary(data, name=args.name or "glossary", only_confirmed=not args.include_candidates)
+    fmt = getattr(args, "format", "v1")
+    build = to_pack_glossary if fmt == "v2" else to_glossary
+    entries = build(data, name=args.name or "glossary", only_confirmed=not args.include_candidates)
     out = Path(args.out)
     _write_json(out, entries)
-    print(f"导出 {len(entries)} 条口径 → {out}")
+    print(f"导出 {len(entries)} 条口径（{fmt}）→ {out}")
     return 0
 
 
@@ -311,10 +313,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out")
     sp.set_defaults(func=cmd_confirm)
 
-    sp = sub.add_parser("export-glossary", help="导出 v3.4 glossary 格式")
+    sp = sub.add_parser("export-glossary", help="导出 glossary（v1 词表 / v2 包口径）")
     sp.add_argument("--file", required=True)
     sp.add_argument("--out", required=True)
     sp.add_argument("--name")
+    sp.add_argument("--format", choices=("v1", "v2"), default="v1",
+                    help="v1=v3.4 六字段词表（默认，旧调用不变）；v2=pack 口径（evidence 独立/置信/版本）")
     sp.add_argument("--include-candidates", action="store_true")
     sp.set_defaults(func=cmd_export_glossary)
 

@@ -1,0 +1,895 @@
+{
+  "version": 1,
+  "scoring": "table_exact：预测的代表性表集合与 gold_tables 完全相等才算过；判分口径见 eval/table_gold.json 的 meta",
+  "one_shot": [
+    "holdout1 / holdout2 是一次性闸门：一经运行即作废，禁止据其结果回改检索词表后重跑"
+  ],
+  "splits": {
+    "dev": {
+      "source": "eval\\table_gold.json",
+      "count": 54
+    },
+    "holdout1": {
+      "source": "eval\\table_holdout.json",
+      "count": 20
+    },
+    "holdout2": {
+      "source": "eval\\table_holdout2.json",
+      "count": 20
+    }
+  },
+  "count": 94,
+  "items": [
+    {
+      "id": "A1",
+      "split": "dev",
+      "question": "2017 年每个月的 GMV 是多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "A2",
+      "split": "dev",
+      "question": "2017 年每个月的订单数是多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "A3",
+      "split": "dev",
+      "question": "各种支付方式分别有多少订单？按订单数从多到少排。",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "A4",
+      "split": "dev",
+      "question": "已签收订单的平均配送天数是几天？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "B1",
+      "split": "dev",
+      "question": "收入最高的 10 个商品类目是哪些？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "B2",
+      "split": "dev",
+      "question": "订单数最多的 10 个商品类目是哪些？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "B3",
+      "split": "dev",
+      "question": "运费收入最高的 10 个卖家是谁？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "B4",
+      "split": "dev",
+      "question": "平均客单价最高的 10 个州是哪些？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "C1",
+      "split": "dev",
+      "question": "配送延迟最严重的 10 个州是哪些？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "C2",
+      "split": "dev",
+      "question": "销量最高的 10 个商品是哪些？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "C3",
+      "split": "dev",
+      "question": "去年的 GMV 是多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "C4",
+      "split": "dev",
+      "question": "高价值订单有多少个？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "D1",
+      "split": "dev",
+      "question": "整体平均评分是多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "D2",
+      "split": "dev",
+      "question": "各个评分分别有多少个订单？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "D3",
+      "split": "dev",
+      "question": "评分低于 3 分的订单，平均配送延迟是多少天？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "D4",
+      "split": "dev",
+      "question": "1 星订单的订单状态分布是怎样的？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "F1",
+      "split": "dev",
+      "question": "2018 年 9 月有多少订单？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "F2",
+      "split": "dev",
+      "question": "阿拉斯加州有多少订单？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "F3",
+      "split": "dev",
+      "question": "有多少订单从来没被评价过？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "F4",
+      "split": "dev",
+      "question": "有多少条商品明细的运费比商品本身还贵？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "G1",
+      "split": "dev",
+      "question": "最近一年的 GMV 是多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "G2",
+      "split": "dev",
+      "question": "评分最高的商品是哪个？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "G3",
+      "split": "dev",
+      "question": "去年比前年增长了多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "G4",
+      "split": "dev",
+      "question": "哪些类目卖得最好？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "I1",
+      "split": "dev",
+      "question": "health_beauty 类目的商品销售额，占已签收订单商品销售总额的百分比是多少？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "I2",
+      "split": "dev",
+      "question": "平均每个已签收订单包含几件商品？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J1",
+      "split": "dev",
+      "question": "2017 年 2 月到 12 月，每个月的 GMV 相比上个月是涨是跌？涨跌幅分别是多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J2",
+      "split": "dev",
+      "question": "2017 年每个月的准时交付率是多少？准时按时间戳口径判定：实际签收时间戳不晚于预计签收时间戳（预计签收日期都记在当天 00:00，所以当天签收算迟到），即视图里 delivery_delay_days ≤ 0。分母只算已签收、且有预计签收时间的订单；按购买月份分组。",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J3",
+      "split": "dev",
+      "question": "2017 年销售额最高的 5 个商品类目，合计占当年已签收商品销售额的多少百分比？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J4",
+      "split": "dev",
+      "question": "已签收订单里，各种支付方式平均分几期付款？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J5",
+      "split": "dev",
+      "question": "已签收订单从下单到付款审核通过，平均需要多少小时？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J6",
+      "split": "dev",
+      "question": "2017 年和 2018 年，各自订单量最高的月份是哪个月？分别是多少单？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J7",
+      "split": "dev",
+      "question": "已签收商品销售额里，销售额最高的 10 个卖家合计占多少百分比？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J8",
+      "split": "dev",
+      "question": "只考虑已签收订单数不少于 500 的类目，平均评分最高的 5 个类目是哪些？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J9",
+      "split": "dev",
+      "question": "5 星订单里，有多大比例写了文字评价？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J10",
+      "split": "dev",
+      "question": "已签收订单里，实际签收比预计时间晚超过 7 天的有多少单？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J11",
+      "split": "dev",
+      "question": "今年上半年的 GMV 比去年同期增长了多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J12",
+      "split": "dev",
+      "question": "哪个州的表现最好？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J13",
+      "split": "dev",
+      "question": "复购率是多少？口径：以 customers 表的 customer_unique_id 作为同一个用户（customer_id 一单一号，不能当用户）；统计全量订单、不限订单状态；同一用户累计下单 ≥2 次算复购；复购率 = 复购用户数 / 总用户数 × 100，保留两位小数。",
+      "gold_tables": [
+        "customers",
+        "orders"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "J14",
+      "split": "dev",
+      "question": "商品的平均重量是多少克？",
+      "gold_tables": [
+        "products"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "JF1",
+      "split": "dev",
+      "question": "2024 年每个月的销售额是多少？按月升序列出。",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF2",
+      "split": "dev",
+      "question": "2024 年各门店的销售额分别是多少？按销售额从高到低排。",
+      "gold_tables": [
+        "orders",
+        "stores"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF3",
+      "split": "dev",
+      "question": "2024 年各商品品类的销售额是多少？按销售额从高到低排。",
+      "gold_tables": [
+        "order_items",
+        "orders",
+        "products"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF4",
+      "split": "dev",
+      "question": "下过两单及以上的客户有多少个？",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF5",
+      "split": "dev",
+      "question": "各区域的已完成订单平均客单价是多少？",
+      "gold_tables": [
+        "customers",
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF6",
+      "split": "dev",
+      "question": "2024 年补货的按时到货率是多少？只统计已经到货的记录。",
+      "gold_tables": [
+        "supplies"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF7",
+      "split": "dev",
+      "question": "2024 年每个月新增多少客户？按月升序列出。",
+      "gold_tables": [
+        "customers"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF8",
+      "split": "dev",
+      "question": "2024 年补货数量最多的 3 个门店是哪几个？各补了多少？",
+      "gold_tables": [
+        "stores",
+        "supplies"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF9",
+      "split": "dev",
+      "question": "2024 年已完成订单的明细里，用了折扣的行占比是多少？",
+      "gold_tables": [
+        "order_items",
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF10",
+      "split": "dev",
+      "question": "2024 年销售额最高的 5 个商品是哪几个？各卖了多少？",
+      "gold_tables": [
+        "order_items",
+        "orders",
+        "products"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF11",
+      "split": "dev",
+      "question": "今年上半年销售额比去年同期增长多少？",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF12",
+      "split": "dev",
+      "question": "哪个门店表现最好？",
+      "gold_tables": [
+        "orders",
+        "stores"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF13",
+      "split": "dev",
+      "question": "商品的平均重量是多少？",
+      "gold_tables": [
+        "products"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "JF14",
+      "split": "dev",
+      "question": "各退货原因分别占多少？",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HO1",
+      "split": "holdout1",
+      "question": "这个月光是卖货一共收进来多少钱？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO2",
+      "split": "holdout1",
+      "question": "哪个州的客人花钱最阔气？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO3",
+      "split": "holdout1",
+      "question": "运费收得最多的那个卖家是谁？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO4",
+      "split": "holdout1",
+      "question": "支付方式一共有几种，各占多少笔？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO5",
+      "split": "holdout1",
+      "question": "差评都抱怨了些什么？",
+      "gold_tables": [
+        "reviews"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO6",
+      "split": "holdout1",
+      "question": "同一个买家重复下单的情况多不多？",
+      "gold_tables": [
+        "customers",
+        "orders"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO7",
+      "split": "holdout1",
+      "question": "图片多的商品是不是卖得更好？",
+      "gold_tables": [
+        "products",
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO8",
+      "split": "holdout1",
+      "question": "圣保罗那边发货慢不慢？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO9",
+      "split": "holdout1",
+      "question": "哪些品类又贵又重？",
+      "gold_tables": [
+        "order_item_metrics",
+        "products"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO10",
+      "split": "holdout1",
+      "question": "退单率最高的月份是哪个月？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO11",
+      "split": "holdout1",
+      "question": "葡萄牙文的品类名能翻成英文吗？",
+      "gold_tables": [
+        "category_translation"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO12",
+      "split": "holdout1",
+      "question": "一单里买好几样东西的订单占多少？",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO13",
+      "split": "holdout1",
+      "question": "卖家都分布在哪些城市？",
+      "gold_tables": [
+        "sellers"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO14",
+      "split": "holdout1",
+      "question": "预计送达和实际送达差了几天的单子最多？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HO15",
+      "split": "holdout1",
+      "question": "哪家门店上个月卖得最好？",
+      "gold_tables": [
+        "orders",
+        "stores"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HO16",
+      "split": "holdout1",
+      "question": "各个地区的客户谁贡献的收入最多？",
+      "gold_tables": [
+        "orders",
+        "customers"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HO17",
+      "split": "holdout1",
+      "question": "哪些货进货价比卖价还高？",
+      "gold_tables": [
+        "supplies",
+        "products"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HO18",
+      "split": "holdout1",
+      "question": "有没有上架了却一直没人买的商品？",
+      "gold_tables": [
+        "products",
+        "order_items"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HO19",
+      "split": "holdout1",
+      "question": "打折最狠的订单是哪几笔？",
+      "gold_tables": [
+        "order_items",
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HO20",
+      "split": "holdout1",
+      "question": "门店开业早晚和面积大小有关系吗？",
+      "gold_tables": [
+        "stores"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HT1",
+      "split": "holdout2",
+      "question": "年初到现在累计成交额有多少？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT2",
+      "split": "holdout2",
+      "question": "客户下完单到收货平均要等几天？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT3",
+      "split": "holdout2",
+      "question": "评分低于 3 分的订单集中在哪几个州？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT4",
+      "split": "holdout2",
+      "question": "每个卖家的出单量排名，取前 20。",
+      "gold_tables": [
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT5",
+      "split": "holdout2",
+      "question": "一张订单拆成好几次付款的情况多吗？",
+      "gold_tables": [
+        "order_payments"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT6",
+      "split": "holdout2",
+      "question": "哪些商品的描述写得最短、图片也最少？",
+      "gold_tables": [
+        "products"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT7",
+      "split": "holdout2",
+      "question": "差评文本里提到物流的占多少？",
+      "gold_tables": [
+        "reviews"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT8",
+      "split": "holdout2",
+      "question": "同一个品类里运费最贵的商品是哪个？",
+      "gold_tables": [
+        "order_item_metrics",
+        "products"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT9",
+      "split": "holdout2",
+      "question": "卖家主要扎堆在哪个州，卖的都是什么类目？",
+      "gold_tables": [
+        "sellers",
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT10",
+      "split": "holdout2",
+      "question": "订单从下单到审批平均要多久？",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT11",
+      "split": "holdout2",
+      "question": "葡语类目和英文类目的对照齐不齐？",
+      "gold_tables": [
+        "category_translation"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT12",
+      "split": "holdout2",
+      "question": "取消的订单是不是集中在某几个月？",
+      "gold_tables": [
+        "order_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT13",
+      "split": "holdout2",
+      "question": "买过两次以上的老客有多少？",
+      "gold_tables": [
+        "customers",
+        "orders"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT14",
+      "split": "holdout2",
+      "question": "商品重量和运费是不是正相关？",
+      "gold_tables": [
+        "products",
+        "order_item_metrics"
+      ],
+      "domain": "olist"
+    },
+    {
+      "id": "HT15",
+      "split": "holdout2",
+      "question": "每家店的平均客单价是多少？",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HT16",
+      "split": "holdout2",
+      "question": "哪些商品卖得比成本还低？",
+      "gold_tables": [
+        "order_items",
+        "products"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HT17",
+      "split": "holdout2",
+      "question": "供货能不能按时到？",
+      "gold_tables": [
+        "supplies"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HT18",
+      "split": "holdout2",
+      "question": "客户按城市分布，顺便看下各城市的订单量。",
+      "gold_tables": [
+        "customers",
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HT19",
+      "split": "holdout2",
+      "question": "税费和运费加起来占订单总额多少？",
+      "gold_tables": [
+        "orders"
+      ],
+      "domain": "jaffle"
+    },
+    {
+      "id": "HT20",
+      "split": "holdout2",
+      "question": "哪几家店面积最大但营业额不高？",
+      "gold_tables": [
+        "stores",
+        "orders"
+      ],
+      "domain": "jaffle"
+    }
+  ]
+}

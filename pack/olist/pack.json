@@ -1,0 +1,72 @@
+{
+  "format": "reviewmind-pack/2",
+  "version": "2.0",
+  "name": "olist",
+  "domain": "巴西电商 Olist：订单、商品、卖家、支付、评价",
+  "built_at": "2026-11-29T18:23:55+08:00",
+  "source": {
+    "card": "out\\olist\\schema_card.json",
+    "db": "D:\\工作区\\03_代码项目\\reviewmind\\olist.db",
+    "backend": "sqlite",
+    "dialect": "sqlite"
+  },
+  "stats": {
+    "tables": 8,
+    "views": 2,
+    "glossary_items": 17,
+    "join_edges": 7,
+    "questions": 94
+  },
+  "hashes": {
+    "schema": "a378f582f0582cbcfe7c58bde207028cd05b0f848bcafe3ad2aa7362f5710da7",
+    "glossary": "c2b27d25ace025685b5987ba4ad89a9d90391c728d3ec6b92841e8e14a27e72b"
+  },
+  "files": {
+    "schema_card.json": {
+      "sha256": "0478623bd810a02b60504d6813cbdf1ac0879cad8865a6c90e4f6cbb8d0802f4",
+      "bytes": 86822
+    },
+    "glossary.json": {
+      "sha256": "aa73ab4fe352917c40addf4c98b44fc181382f21d624bebc66925cb57f2e9ff4",
+      "bytes": 12176
+    },
+    "join_graph.json": {
+      "sha256": "44c949afc685659a441a0259d39480d2ea2e04f7ef86d8b859959779ab6f641f",
+      "bytes": 5587
+    },
+    "data_calendar.json": {
+      "sha256": "ce97f76226a2308dbe0422fbcdefb2260c7586e2c395fb366315a2e2f7a9580e",
+      "bytes": 2087
+    },
+    "dialect_profile.json": {
+      "sha256": "6e7e8bcbdde4d08ed42746c83b39885b405b7a3cf14580bddb1f0fe40ff426ed",
+      "bytes": 527
+    },
+    "question_suite.json": {
+      "sha256": "de1e8044334c632d7b7cbdd580fbeddaeb039a9ca93340ba5be2bc2a7258fdd8",
+      "bytes": 21101
+    }
+  },
+  "changelog": [
+    {
+      "version": "2.0",
+      "at": "2026-11-29T18:13:07+08:00",
+      "note": "重建：首次生成"
+    },
+    {
+      "version": "2.0",
+      "at": "2026-11-29T18:13:29+08:00",
+      "note": "重建：文件内容变了：join_graph.json"
+    },
+    {
+      "version": "2.0",
+      "at": "2026-11-29T18:14:44+08:00",
+      "note": "重建：schema 结构变了"
+    },
+    {
+      "version": "2.0",
+      "at": "2026-11-29T18:23:55+08:00",
+      "note": "重建：文件内容变了：schema_card.json、glossary.json、join_graph.json、data_calendar.json、dialect_profile.json、question_suite.json"
+    }
+  ]
+}

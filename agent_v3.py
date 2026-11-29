@@ -47,17 +47,42 @@ else:
 _GLOSSARY = load_glossary(str(_GLOSSARY_PATH))
 _IDF = build_idf(_GLOSSARY)
 
-print(f"[v3] 口径库 {_GLOSSARY_PATH}：{len(_GLOSSARY)} 条；预检索={'开' if _PREFLIGHT else '关'}；schema={SCHEMA_SRC}")
+# ---------- pack v2：PACK_DIR 指向 pack/olist 时，口径/证据/置信改由包提供 ----------
+# 默认不设，行为与旧版一致；包校验不过或 schema 漂移只报警，不静默改口径。
+_PACK_DIR = os.environ.get("PACK_DIR", "").strip()
+_PACK = None
+_pack_render = None
+if _PACK_DIR:
+    from semantic.pack import check_schema_drift, load_pack
+    from semantic.pack import render_hits as _pack_render
+    _PACK = load_pack(_PACK_DIR)
+    for msg in _PACK.issues:
+        print(f"[pack] 校验失败：{msg}")
+    for msg in check_schema_drift(_PACK, DB_PATH):
+        print(f"[pack] 漂移告警：{msg}")
+    _GLOSSARY = _PACK.glossary
+    _IDF = build_idf(_GLOSSARY)
 
-def lookup_caliber(query):
-    """按问题检索最相关的 3 条口径，返回给模型。"""
-    hits = retrieve(query, _GLOSSARY, k=3, idf=_IDF)
-    if not hits:
-        return "没有找到相关口径。按数据字典的字面含义理解，并在结论里声明你用的口径。"
+print(f"[v3] 口径库 {_PACK_DIR or _GLOSSARY_PATH}：{len(_GLOSSARY)} 条；预检索={'开' if _PREFLIGHT else '关'}；schema={SCHEMA_SRC}")
+
+
+def render_hits(query, k):
+    """统一渲染口径：有包就带证据与置信，没有就退回旧的两行式。"""
+    hits = retrieve(query, _GLOSSARY, k=k, idf=_IDF)
+    if _pack_render is not None:
+        return _pack_render(hits)
     return "\n\n".join(
         f"【{item['metric']}】规则：{item['rule']}\n坑：{item['pitfall']}"
         for item, _ in hits
     )
+
+
+def lookup_caliber(query):
+    """按问题检索最相关的 3 条口径，返回给模型。"""
+    text = render_hits(query, 3)
+    if text:
+        return text
+    return "没有找到相关口径。按数据字典的字面含义理解，并在结论里声明你用的口径。"
 
 
 def list_tables(question=""):
@@ -647,12 +672,8 @@ def build_system_prompt(question):
         parts = [SYSTEM_PROMPT_V2]
         # 卡片域也走 schema_text_for：TABLE_TOPK=0 时它等于 SCHEMA_TEXT，行为不变
         parts.append(_M3_SCHEMA_OLIST if SCHEMA_SRC != "card" else schema_text_for(question))
-        hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)
-        if hits:
-            block = "\n\n".join(
-                f"【{item['metric']}】规则：{item['rule']}\n坑：{item['pitfall']}"
-                for item, _ in hits
-            )
+        block = render_hits(question, 2)
+        if block:
             parts.append("## 与本题相关的口径（已检索，直接据此写 SQL）\n" + block)
         if _CALENDAR and SCHEMA_SRC == "olist":
             parts.append(calendar_block())
@@ -664,13 +685,9 @@ def build_system_prompt(question):
 
     parts = [SYSTEM_PROMPT_V2]
     if _PREFLIGHT:
-        hits = retrieve(question, _GLOSSARY, k=2, idf=_IDF)   # 离线检索，不花 token
+        block = render_hits(question, 2)                     # 离线检索，不花 token
         parts.append(schema_text_for(question))              # 字段清单直接给，省掉 list_tables 一轮
-        if hits:
-            block = "\n\n".join(
-                f"【{item['metric']}】规则：{item['rule']}\n坑：{item['pitfall']}"
-                for item, _ in hits
-            )
+        if block:
             parts.append(
                 "## 已按题面预检索的口径（相关度从高到低；直接据此写 SQL，不必再调 lookup_caliber 或 list_tables）\n" + block
             )

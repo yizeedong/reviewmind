@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "name": "category_translation",
+      "kind": "table",
+      "rows": 71
+    },
+    {
+      "name": "customers",
+      "kind": "table",
+      "rows": 99441
+    },
+    {
+      "name": "order_item_metrics",
+      "kind": "view",
+      "rows": 112650
+    },
+    {
+      "name": "order_items",
+      "kind": "table",
+      "rows": 112650
+    },
+    {
+      "name": "order_metrics",
+      "kind": "view",
+      "rows": 99441
+    },
+    {
+      "name": "order_payments",
+      "kind": "table",
+      "rows": 103886
+    },
+    {
+      "name": "orders",
+      "kind": "table",
+      "rows": 99441
+    },
+    {
+      "name": "products",
+      "kind": "table",
+      "rows": 32951
+    },
+    {
+      "name": "reviews",
+      "kind": "table",
+      "rows": 99224
+    },
+    {
+      "name": "sellers",
+      "kind": "table",
+      "rows": 3095
+    }
+  ],
+  "edges": [
+    {
+      "child": "order_items",
+      "child_key": "order_id",
+      "parent": "orders",
+      "parent_key": "order_id",
+      "cardinality": "many_to_one",
+      "child_rows": 112650,
+      "child_keys": 98666,
+      "parent_rows": 99441,
+      "parent_keys": 99441,
+      "avg_children_per_key": 1.14,
+      "rows_per_parent_key": 1.0,
+      "note": "一个订单多行商品明细；两表 join 后金额会按商品行数放大"
+    },
+    {
+      "child": "order_items",
+      "child_key": "product_id",
+      "parent": "products",
+      "parent_key": "product_id",
+      "cardinality": "many_to_one",
+      "child_rows": 112650,
+      "child_keys": 32951,
+      "parent_rows": 32951,
+      "parent_keys": 32951,
+      "avg_children_per_key": 3.42,
+      "rows_per_parent_key": 1.0,
+      "note": "商品维度；同一商品在多个订单里重复出现"
+    },
+    {
+      "child": "order_items",
+      "child_key": "seller_id",
+      "parent": "sellers",
+      "parent_key": "seller_id",
+      "cardinality": "many_to_one",
+      "child_rows": 112650,
+      "child_keys": 3095,
+      "parent_rows": 3095,
+      "parent_keys": 3095,
+      "avg_children_per_key": 36.4,
+      "rows_per_parent_key": 1.0,
+      "note": "按卖家汇总运费/销量时用这个键"
+    },
+    {
+      "child": "order_payments",
+      "child_key": "order_id",
+      "parent": "orders",
+      "parent_key": "order_id",
+      "cardinality": "many_to_one",
+      "child_rows": 103886,
+      "child_keys": 99440,
+      "parent_rows": 99441,
+      "parent_keys": 99441,
+      "avg_children_per_key": 1.04,
+      "rows_per_parent_key": 1.0,
+      "note": "一个订单可能有多条支付记录（组合支付/分期）；直接 sum 会与视图 payment_value 重复"
+    },
+    {
+      "child": "reviews",
+      "child_key": "order_id",
+      "parent": "orders",
+      "parent_key": "order_id",
+      "cardinality": "many_to_one",
+      "child_rows": 99224,
+      "child_keys": 98673,
+      "parent_rows": 99441,
+      "parent_keys": 99441,
+      "avg_children_per_key": 1.01,
+      "rows_per_parent_key": 1.0,
+      "note": "评价是订单级，但 reviews 里同一订单可能有多条评价记录"
+    },
+    {
+      "child": "orders",
+      "child_key": "customer_id",
+      "parent": "customers",
+      "parent_key": "customer_id",
+      "cardinality": "one_to_one",
+      "child_rows": 99441,
+      "child_keys": 99441,
+      "parent_rows": 99441,
+      "parent_keys": 99441,
+      "avg_children_per_key": 1.0,
+      "rows_per_parent_key": 1.0,
+      "note": "customer_id 一单一号，不等于真人；真人维度用 customer_unique_id"
+    },
+    {
+      "child": "products",
+      "child_key": "product_category_name",
+      "parent": "category_translation",
+      "parent_key": "product_category_name",
+      "cardinality": "many_to_one",
+      "child_rows": 32951,
+      "child_keys": 73,
+      "parent_rows": 71,
+      "parent_keys": 71,
+      "avg_children_per_key": 451.38,
+      "rows_per_parent_key": 1.0,
+      "note": "类目葡语→英语翻译；order_item_metrics.product_category 已经是翻译后的值"
+    }
+  ],
+  "fanout_warnings": [
+    "products → order_items：一个 product_id 平均挂 3.42 行 order_items，先聚合再 join 才不会放大",
+    "sellers → order_items：一个 seller_id 平均挂 36.4 行 order_items，先聚合再 join 才不会放大",
+    "category_translation → products：一个 product_category_name 平均挂 451.38 行 products，先聚合再 join 才不会放大"
+  ],
+  "golden_paths": [
+    {
+      "from": "order_items",
+      "to": "orders",
+      "on": "order_items.order_id = orders.order_id",
+      "cardinality": "many_to_one"
+    },
+    {
+      "from": "order_items",
+      "to": "products",
+      "on": "order_items.product_id = products.product_id",
+      "cardinality": "many_to_one"
+    },
+    {
+      "from": "order_items",
+      "to": "sellers",
+      "on": "order_items.seller_id = sellers.seller_id",
+      "cardinality": "many_to_one"
+    },
+    {
+      "from": "order_payments",
+      "to": "orders",
+      "on": "order_payments.order_id = orders.order_id",
+      "cardinality": "many_to_one"
+    },
+    {
+      "from": "orders",
+      "to": "customers",
+      "on": "orders.customer_id = customers.customer_id",
+      "cardinality": "one_to_one"
+    },
+    {
+      "from": "products",
+      "to": "category_translation",
+      "on": "products.product_category_name = category_translation.product_category_name",
+      "cardinality": "many_to_one"
+    },
+    {
+      "from": "reviews",
+      "to": "orders",
+      "on": "reviews.order_id = orders.order_id",
+      "cardinality": "many_to_one"
+    }
+  ]
+}

@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from dbaccess.coldstart import cold_start, confirm, to_glossary  # noqa: E402
+from dbaccess.coldstart import cold_start, confirm, to_glossary, to_pack_glossary  # noqa: E402
 from dbaccess.config import DataSource, RlsRule, dialect_of, normalize_url  # noqa: E402
 from dbaccess.connector import Connector  # noqa: E402
 from dbaccess.guard import UnsafeSql, check_sql, inject_rls, wrap_row_limit  # noqa: E402
@@ -177,6 +177,29 @@ class DbAccessTest(unittest.TestCase):
 
         unconfirmed = to_glossary(cold_start(self.card), name="t2")
         self.assertEqual(unconfirmed, [])
+
+        # pack v2 导出：evidence 独立成列表，不再把 JSON 塞进 pitfall
+        packed = to_pack_glossary(candidates, name="test")
+        self.assertTrue(packed)
+        for entry in packed:
+            self.assertEqual(
+                set(entry),
+                {"id", "metric", "rule", "pitfall", "aliases", "evidence",
+                 "confidence", "version", "source"},
+            )
+            self.assertEqual(entry["version"], "2.0")
+            self.assertIsInstance(entry["confidence"], float)
+            self.assertGreaterEqual(entry["confidence"], 0.0)
+            self.assertLessEqual(entry["confidence"], 1.0)
+            self.assertFalse(entry["pitfall"].strip().startswith("{"))
+            self.assertIsInstance(entry["evidence"], list)
+            for ev in entry["evidence"]:
+                self.assertIn(ev["kind"], {"column", "measure", "doc", "query", "note"})
+                self.assertTrue(ev["ref"])
+                self.assertNotIn("{'value'", ev["ref"])
+
+        # 冷启动缺省给中档置信，而不是「未标」或高置信
+        self.assertTrue(all(0.5 <= e["confidence"] <= 0.85 for e in packed))
 
     def test_card_roundtrip(self) -> None:
         payload = json.loads(json.dumps(self.card, ensure_ascii=False))
